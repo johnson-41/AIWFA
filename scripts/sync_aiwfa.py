@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SIWFA 单真源同步与备份脚本。
+"""AIWFA 单真源同步与备份脚本。
 
 功能：
 1. 从真源目录（默认本仓库 workspace/，或通过 --source 指定本地 <WORKSPACE_ROOT>/Workspace）
@@ -7,11 +7,11 @@
 2. 对外同步时，仅剥离独占整行的个人内容区块（<!-- personal --> ... <!-- /personal -->
    或 <!-- personal:start --> ... <!-- personal:end -->），不误伤代码块或反引号中的示例。
 3. 同步至：
-   - 仓库副本：workspace/ 与 skill/siwfa/references/
-   - 合并版：SIWFA.md（按严格章节映射拼接，防止标题错位）
+   - 仓库副本：workspace/ 与 skill/aiwfa/references/
+   - 合并版：AIWFA.md（按严格章节映射拼接，防止标题错位）
    - 可选：--installed-skill-dir 指定的本地已装技能 references/
 4. 可选 --backup 在指定备份目录（或真源目录）生成保留全文的日期备份：
-   YYYY-MM-DD+SIWFA工作区行为规范备份.md（同日多次追加 -2、-3...）。
+   YYYY-MM-DD+AIWFA工作区行为规范备份.md（同日多次追加 -2、-3...）。
 5. 支持 --check 只比对不写入，发现不一致时返回退出码 1。
 """
 
@@ -85,34 +85,34 @@ def extract_version_meta(workbench_text: str) -> tuple[str, str, str]:
     if match:
         return match.group(1), match.group(2), match.group(3).strip()
     today = dt.date.today().isoformat()
-    return "v1.4", today, "单真源同步更新"
+    return "v1.5", today, "单真源同步更新"
 
 
 def build_combined_markdown(docs: dict[str, str]) -> str:
     version, date_str, summary = extract_version_meta(docs["全局工作台.md"])
-    header = f"""# SIWFA
+    header = f"""# AIWFA
 
 > 版本 {version} ｜ {date_str} ｜ 变更：{summary}
 >
-> SIWFA 工作区行为规范，这是可移植的 Agent 工作框架，适用于任何 SI 助手（Claude、Codex、GPT、Gemini 等）。
+> AIWFA（AI Workspace Framework Agent）工作区行为规范，可移植的 Agent 工作框架，适用于任何 AI 助手（Claude、Codex、GPT、Gemini、Antigravity 等）。
 > 把专属路径与账号全部换成占位符，其余规则与成型版完全一致。
 >
 > **位置变量 `<WORKSPACE_ROOT>`**：你自选的工作区根目录，例如 `~/work` 或 `D:\\work`。
-> 目录结构：`Workspace/`（六份核心文档与备份）+ `Workspace/Project/`（全部项目与归档）
+> 目录结构：`Workspace/`（六份核心文档与备份）+ `Workspace/Project/`（交付型项目与归档）
 > + 根目录 `项目台账.md`、`理解日志.md`、`scripts/`。
 >
 > **两种接入方式**：
 > - **完整工作区版**：按下方三步初始化 `Workspace/`、`Workspace/Project/` 与双账本，适合项目交付、研究报告与多任务长期协作。
-> - **轻量分层版（`lite/`）**：仅吸收「常驻精简规则（规则层级 + STE 汇报 + 工程原则）+ 按需触发技能（理解复核 + 六问盲点清单 + 轻量复利踩坑）」，适合持续迭代软件工程与日常低 Token 协作。
+> - **轻量分层版（`lite/`）**：仅吸收「常驻精简规则（规则层级 + STE 汇报 + 工程原则）+ 按需触发技能（理解复核 + 思维模型增强盲点排查 + 轻量复利踩坑）」，适合持续迭代软件工程与日常低 Token 协作。
 >
 > **初始化步骤（三步）**：
 > 1. **确定工作区位置**：选定（或创建）工作区根目录 `<WORKSPACE_ROOT>`，并在其下**同时**创建 `Workspace/` 与 `Workspace/Project/` 两个目录。
-> 2. **放置文档与安装技能**：把六份核心文档放入 `<WORKSPACE_ROOT>/Workspace/`，并安装 `siwfa`、`ste`、`blindspot-audit` 三个技能（见「初始化检查」）。
-> 3. **执行文档，发送启动提示词**：给 SI 助手发「启动接入提示词」（见文末），并把提示词中的路径替换为第 1 步确定的实际位置。
+> 2. **放置文档与安装技能**：把六份核心文档放入 `<WORKSPACE_ROOT>/Workspace/`，并按需安装 `aiwfa`、`ste`、`blindspot-audit` 三个技能（见「初始化检查」）。
+> 3. **执行文档，发送启动提示词**：给 AI 助手发「启动接入提示词」（见文末），并把提示词中的路径替换为第 1 步确定的实际位置。
 >
 > **关于 STE 汇报规范**：该规范源自开源技能 `ste`（原名 ste-zh，ASD-STE100 简化技术中文，MIT 许可）。有 skill 机制则安装；没有，就按「Agent 指令·4.7 节」的降级写法执行。
 >
-> **本文件由 `scripts/sync_siwfa.py` 自动生成，请勿手工编辑。**
+> **本文件由 `scripts/sync_aiwfa.py` 自动生成，请勿手工编辑。**
 
 ---
 """
@@ -129,15 +129,15 @@ def build_combined_markdown(docs: dict[str, str]) -> str:
 | 检查项 | 命令或方法 | 缺失时的处理 |
 |---|---|---|
 | 六份核心文档齐全 | 列出 `Workspace/` 中的文件 | 从本仓库 `workspace/` 下载 |
-| 两份账本存在 | 检查 `项目台账.md`、`理解日志.md` | 调用 `siwfa` 技能初始化 |
-| 同步脚本存在 | 检查 `scripts/sync_siwfa.py` | 从本仓库 `scripts/` 复制 |
-| `siwfa` 技能 | 查本地技能库 | 复制本仓库 `skill/siwfa/` |
+| 两份账本存在 | 检查 `项目台账.md`、`理解日志.md` | 调用 `aiwfa` 技能初始化 |
+| 同步脚本存在 | 检查 `scripts/sync_aiwfa.py` | 从本仓库 `scripts/` 复制 |
+| `aiwfa` 技能 | 查本地技能库 | 复制本仓库 `skill/aiwfa/` |
 | `ste` 技能 | 查本地技能库 | 从 ste-zh 仓库安装；未装则按降级写法执行 |
-| `blindspot-audit` 技能 | 查本地技能库 | 从 MJL-ren/blindspot-audit 安装；未装则用内置盲点清单 |
+| `blindspot-audit` 技能 | 查本地技能库 | 从 MJL-ren/blindspot-audit 安装；未装则用内置增强盲点清单 |
 
 ## 附：启动接入提示词
 
-接入按三步执行：① 确定工作区位置（`<WORKSPACE_ROOT>`）→ ② 放置六份核心文档并安装技能 → ③ 把下面这段发给你的 SI 助手（提示词中的路径替换为实际位置）：
+接入按三步执行：① 确定工作区位置（`<WORKSPACE_ROOT>`）→ ② 放置六份核心文档并安装技能 → ③ 把下面这段发给你的 AI 助手（提示词中的路径替换为实际位置）：
 
 ```
 你是我的工作助手。启动任何任务前，先读取 <WORKSPACE_ROOT>/Workspace/ 下的六份核心文档：
@@ -148,7 +148,7 @@ agent.md、全局工作台.md、复利与踩坑.md、新项目流程.md、工程
 
 ---
 
-*本框架为通用版，把 `<WORKSPACE_ROOT>` 替换成你的实际路径，即可在任何 SI 助手下初始化。持续迭代型代码研发也可直接使用 `lite/` 轻量分层版。*
+*本框架为通用版，把 `<WORKSPACE_ROOT>` 替换成你的实际路径，即可在任何 AI 助手下初始化。持续迭代型代码研发也可直接使用 `lite/` 轻量分层版。*
 """
 
     return "".join(sections) + footer
@@ -156,12 +156,12 @@ agent.md、全局工作台.md、复利与踩坑.md、新项目流程.md、工程
 
 def next_backup_path(backup_dir: Path, today: dt.date | None = None) -> Path:
     date_str = (today or dt.date.today()).isoformat()
-    base = backup_dir / f"{date_str}+SIWFA工作区行为规范备份.md"
+    base = backup_dir / f"{date_str}+AIWFA工作区行为规范备份.md"
     if not base.exists():
         return base
     idx = 2
     while True:
-        candidate = backup_dir / f"{date_str}-{idx}+SIWFA工作区行为规范备份.md"
+        candidate = backup_dir / f"{date_str}-{idx}+AIWFA工作区行为规范备份.md"
         if not candidate.exists():
             return candidate
         idx += 1
@@ -180,12 +180,12 @@ def sync_file(target: Path, content: str, check_only: bool) -> tuple[bool, str]:
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
     repo_root = Path(__file__).resolve().parent.parent
-    parser = argparse.ArgumentParser(description="同步 SIWFA 单真源核心文档与合并版。")
+    parser = argparse.ArgumentParser(description="同步 AIWFA 单真源核心文档与合并版。")
     parser.add_argument(
         "--repo-root",
         type=Path,
         default=repo_root,
-        help="SIWFA 仓库根目录（默认自动定位脚本上级目录）",
+        help="AIWFA 仓库根目录（默认自动定位脚本上级目录）",
     )
     parser.add_argument(
         "--source",
@@ -197,7 +197,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         "--installed-skill-dir",
         type=Path,
         default=None,
-        help="可选：已安装本地 siwfa 技能目录（同步至其 references/ 子目录）",
+        help="可选：已安装本地 aiwfa 技能目录（同步至其 references/ 子目录）",
     )
     parser.add_argument(
         "--backup",
@@ -223,8 +223,8 @@ def main(argv: list[str]) -> int:
     repo_root = args.repo_root.resolve()
     workspace_dir = repo_root / "workspace"
     source_dir = args.source.resolve() if args.source else workspace_dir
-    skill_ref_dir = repo_root / "skill" / "siwfa" / "references"
-    combined_path = repo_root / "SIWFA.md"
+    skill_ref_dir = repo_root / "skill" / "aiwfa" / "references"
+    combined_path = repo_root / "AIWFA.md"
 
     missing = [name for name, _ in DOC_SPECS if not (source_dir / name).is_file()]
     if missing:
@@ -241,12 +241,8 @@ def main(argv: list[str]) -> int:
     diffs: list[str] = []
     targets: list[tuple[Path, str]] = []
 
-    if source_dir != workspace_dir:
-        for filename, content in public_docs.items():
-            targets.append((workspace_dir / filename, content))
-    else:
-        for filename, content in public_docs.items():
-            targets.append((workspace_dir / filename, content))
+    for filename, content in public_docs.items():
+        targets.append((workspace_dir / filename, content))
 
     for filename, content in public_docs.items():
         targets.append((skill_ref_dir / filename, content))

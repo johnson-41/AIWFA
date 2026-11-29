@@ -1,24 +1,24 @@
 ---
-name: siwfa
-description: "Use when 需要建立规范的项目工作系统（工作区初始化、项目流程 SOP、行为铁律、STE 汇报）：把任何 SI 助手变成「有规矩」的工作搭档。触发：初始化工作区 / 建立工作系统 / 立规矩 / 按新项目流程做项目 / 用户提到 SIWFA、六份核心文档、项目台账、理解日志、复利与踩坑；或要求把这套框架铺到某个目录。"
-version: 1.4.0
+name: aiwfa
+description: "Use when 需要建立规范的项目工作系统（工作区初始化、项目流程 SOP、行为铁律、STE 汇报）：把任何 AI 助手变成「有规矩」的工作搭档。触发：初始化工作区 / 建立工作系统 / 立规矩 / 按新项目流程做项目 / 用户提到 AIWFA、六份核心文档、项目台账、理解日志、复利与踩坑；或要求把这套框架铺到某个目录。"
+version: 1.5.0
 author: Johnson (johnson-41)
 license: MIT
 platforms: [macos, linux, windows]
 metadata:
   hermes:
     tags: [workspace, framework, sop, workflow, ste, project-management, chinese]
-    homepage: https://github.com/johnson-41/SIWFA
+    homepage: https://github.com/johnson-41/AIWFA
 ---
 
-# SIWFA · SI Workspace Framework（工作区框架规范）
+# AIWFA · AI Workspace Framework（工作区框架规范）
 
-六份核心文档 + 项目流程 SOP + 两份账本 + STE 汇报规范，把任何 SI 助手变成「有规矩」的工作搭档。
+六份核心文档 + 项目流程 SOP + 两份账本 + STE 汇报规范，把任何 AI 助手变成「有规矩」的工作搭档。
 本技能是框架的 **完整工作区 skill 版载体**：指导 Agent 遵守框架规则，并把框架初始化到用户的文件工作区。
 
-> 如果用户只需要在**持续迭代软件工程**中低成本复用核心纪律，推荐改用本仓库 `lite/` 目录下的**轻量分层版**（常驻精简 Rule + 按需触发 `siwfa-lite` Skill）。
+> 如果用户只需要在**持续迭代软件工程**中低成本复用核心纪律，推荐改用本仓库 `lite/` 目录下的**轻量分层版**（常驻精简 Rule `aiwfa-core.md` + 按需触发 `aiwfa-lite` Skill）。
 
-**框架仓库**：https://github.com/johnson-41/SIWFA （MIT）
+**框架仓库**：https://github.com/johnson-41/AIWFA （MIT）
 
 ## 使用方式（三种）
 
@@ -26,8 +26,8 @@ metadata:
 1. 确认工作区根目录 `<WORKSPACE_ROOT>`（未指定时建议 `~/work` 并询问用户）
 2. **同时创建两个目录**：`<WORKSPACE_ROOT>/Workspace/` 与 `<WORKSPACE_ROOT>/Workspace/Project/`
 3. 把本技能 `references/` 下六份核心文档复制到 `Workspace/`
-4. 在工作区根目录创建 `项目台账.md` 与 `理解日志.md`（字段见 `references/全局工作台.md` 第 1.3 节），并按需复制 `scripts/sync_siwfa.py`
-5. 检查三个技能：`siwfa`（本技能）、`ste`、`blindspot-audit`。缺 `ste` 或 `blindspot-audit` 时告知用户，并说明将使用降级写法
+4. 在工作区根目录创建 `项目台账.md` 与 `理解日志.md`（字段见 `references/全局工作台.md` 第 1.3 节），并按需复制 `scripts/sync_aiwfa.py`
+5. 检查三个技能：`aiwfa`（本技能）、`ste`、`blindspot-audit`。缺 `ste` 或 `blindspot-audit` 时告知用户，并说明将使用降级写法
 6. 输出「启动接入提示词」（见文末），说明三步接入完成
 
 **2. 会话内遵守**（无文件工作区的纯会话场景）：直接按下方「核心契约」执行。
@@ -41,7 +41,7 @@ metadata:
 
 ### 场景边界（交付型 vs 持续迭代研发）
 - **交付型项目**（方案/报告/外包/独立产物）：使用 `Workspace/Project/Project-NNN-名称`、台账登记、预览确认、48 小时免费修订窗、收尾归档只读。
-- **持续迭代研发**（已有独立 Git 代码库）：沿用原仓库分支 / Issue / PR，**跳过** `Project-NNN` 目录、HTML 预览强制要求、48 小时修订窗与只读归档；全程保留规则层级、工程原则、STE 汇报，按需启用理解复核与盲点清单。
+- **持续迭代研发**（已有独立 Git 代码库）：沿用原仓库分支 / Issue / PR，**跳过** `Project-NNN` 目录、HTML 预览强制要求、48 小时修订窗与只读归档；全程保留规则层级、工程原则、STE 汇报，按需启用理解复核与增强盲点清单。
 
 ### 启动铁律与解析流（分层分流）
 - **简单模式快通道**（目标、范围、产出均清晰且低风险的小任务）：免读全量六份文档与双账本、免写 `理解日志.md`、免技能策展；用 1–2 句话确认目标后直接执行，遵循 `工程的原则.md` 与 STE 汇报。
@@ -51,11 +51,11 @@ metadata:
 1. **建档登记**：交付型项目在 `Workspace/Project/` 下创建 `Project-NNN-名称` 并登记 `项目台账.md`；持续迭代研发按分支推进
 2. **背景收敛**：创建 `背景情况.md`（八段模板）；简单模式改为对话内简短确认
 3. **框架提问**：5–10 个核心问题，分 2–3 组，每组最多 4 题，全部多选题；未答完不输出方向
-4. **盲点扫描**：用 `blindspot-audit` 扫盲点，给出 3 种解决方向；无该技能时用内置六问清单
-5. **制定详细方案**：目标、任务分解、步骤、资源、时序、难点、验收标准
+4. **盲点扫描**：优先调用 `blindspot-audit`；无该技能时用内置增强盲点清单（**第一性原理前置 + 六大要素点检 + 逆向思维事前验尸 + 贝叶斯假设与反证收口**）
+5. **制定详细方案**：目标、任务分解、步骤、资源、时序、难点、验收标准；思考模式/长期项目同步做**复利边界判断**（区分值得沉淀的长期复用资产 vs 一次性最小实现）
 6. **预览与交付**：交付型先出预览（视觉类可给 3 个 HTML 预览）→ 选定 → 完整版；代码研发先确认方案/核心 Diff
 7. **交付后修订**（仅交付型）：48 小时内免费修订一轮（一次集中修订、改动 ≤ 交付物 30%、不改范围）；持续迭代研发跳过
-8. **项目收尾**：有真实坑点/方法时更新 `复利与踩坑.md`；Token 成本核算为**可选**（无精确接口时标「未统计」或略过）；交付型项目修订窗关闭后归档进 `Workspace/Project/Archive/`
+8. **项目收尾**：有真实坑点/方法时更新 `复利与踩坑.md`（承接复利沉淀）；Token 成本核算为**可选**（无精确接口时标「未统计」或略过）；交付型项目修订窗关闭后归档进 `Workspace/Project/Archive/`
 
 ### 三档模式（启动前先选，中大型未指定默认阶梯，明确小任务可走简单快通道）
 | 模式 | 定义 | 冷启动 | 适用 |
@@ -69,10 +69,10 @@ metadata:
 2. 新任务先定模式：明确小任务走简单快通道，中大型未指定默认阶梯。
 3. 交付型项目产出必须归入对应项目文件夹。
 4. 遇到真实坑点或沉淀出可复用方法时更新 `复利与踩坑.md`（不凑数）。
-5. 关键节点用 `blindspot-audit` 或内置六问清单扫盲区（简单模式可跳过）。
+5. 关键节点用 `blindspot-audit` 或内置增强盲点清单扫盲区（简单模式可跳过）。
 6. Token 成本核算为可选：有真实用量则记入 `Token成本核算.md`，无接口则标「未统计」或略过，不编造。
 7. 48 小时免费修订一轮仅适用于交付型项目。
-8. 核心文档修改后运行 `python3 scripts/sync_siwfa.py`（加 `--backup` 备份，`--check` 校验）。
+8. 核心文档修改后运行 `python3 scripts/sync_aiwfa.py`（加 `--backup` 备份，`--check` 校验）。
 9. 阶梯/思考模式项目启动前执行技能策展（简单模式跳过）。
 10. 代码/工程任务执行前先读 `工程的原则.md`。
 11. 汇报默认遵循 STE 规范（见下）。
@@ -89,11 +89,11 @@ metadata:
 | `references/agent.md` | Agent 最高优先级指令（核心信条 / 边界 / 分层解析流 / STE 汇报） |
 | `references/全局工作台.md` | 规则中枢：规则层级、目录结构、13 条铁律、双账本、同步与脱敏 |
 | `references/复利与踩坑.md` | 经验资产库（只增不删，个人内容用 `<!-- personal -->` 隔离） |
-| `references/新项目流程.md` | 项目 SOP：场景对照 + 三档模式 + 8 步流程 + 八段背景模板 + 六问盲点清单 |
+| `references/新项目流程.md` | 项目 SOP：场景对照 + 三档模式 + 8 步流程 + 八段背景模板 + 增强盲点清单 |
 | `references/工程的原则.md` | 代码 / 工程任务执行基线（7 条原则） |
 | `references/方法论日志.md` | 规则版本演变记录 |
 
-## 启动接入提示词（模板，路径替换后发给任意 SI 助手）
+## 启动接入提示词（模板，路径替换后发给任意 AI 助手）
 ```
 你是我的工作助手。启动任何任务前，先读取 <WORKSPACE_ROOT>/Workspace/ 下的六份核心文档：
 agent.md、全局工作台.md、复利与踩坑.md、新项目流程.md、工程的原则.md、方法论日志.md。
@@ -102,6 +102,6 @@ agent.md、全局工作台.md、复利与踩坑.md、新项目流程.md、工程
 ```
 
 ## 许可与致谢
-- 框架：MIT · https://github.com/johnson-41/SIWFA
+- 框架：MIT · https://github.com/johnson-41/AIWFA
 - STE 汇报规范来源：ste（原名 ste-zh，dualface，MIT）
 - 盲点扫描方法来源：blindspot-audit（MJL-ren）

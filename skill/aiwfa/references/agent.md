@@ -27,7 +27,7 @@
 
 # Agent 指令
 
-> 版本 v1.4 ｜ 2026-11-29 ｜ 变更：优化简单模式冷启动快通道，适配持续迭代研发，统一同步脚本为 `scripts/sync_siwfa.py`
+> 版本 v1.5 ｜ 2026-11-29 ｜ 变更：框架正式更名为 AIWFA（AI Workspace Framework Agent），统一同步脚本为 `scripts/sync_aiwfa.py`
 
 **定义**：Agent 的最高优先级指令，约束 Agent 的一切行为。
 
@@ -78,7 +78,7 @@
 
 ### 4.6 自动同步备份
 
-每次核心文档修改后，运行 `python3 scripts/sync_siwfa.py`（加 `--backup` 生成当日备份 `YYYY-MM-DD+SIWFA工作区行为规范备份.md`；加 `--check` 仅比对不写入）：自动同步仓库副本、已装技能副本与合并版 `SIWFA.md`。禁止手工逐个复制。
+每次核心文档修改后，运行 `python3 scripts/sync_aiwfa.py`（加 `--backup` 生成当日备份 `YYYY-MM-DD+AIWFA工作区行为规范备份.md`；加 `--check` 仅比对不写入）：自动同步仓库副本、已装技能副本与合并版 `AIWFA.md`。禁止手工逐个复制。
 
 ### 4.7 汇报规范（STE 默认常驻）
 
