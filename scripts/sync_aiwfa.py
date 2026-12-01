@@ -99,7 +99,7 @@ def build_combined_markdown(docs: dict[str, str]) -> str:
 >
 > **位置变量 `<WORKSPACE_ROOT>`**：你自选的工作区根目录，例如 `~/work` 或 `D:\\work`。
 > 目录结构：`Workspace/`（六份核心文档与备份）+ `Workspace/Project/`（交付型项目与归档）
-> + 根目录 `项目台账.md`、`理解日志.md`、`scripts/`。
+> + 根目录 `项目的台账.md`、`理解的日志.md`、`scripts/`。
 >
 > **两种接入方式**：
 > - **完整工作区版**：按下方三步初始化 `Workspace/`、`Workspace/Project/` 与双账本，适合项目交付、研究报告与多任务长期协作。
@@ -129,7 +129,7 @@ def build_combined_markdown(docs: dict[str, str]) -> str:
 | 检查项 | 命令或方法 | 缺失时的处理 |
 |---|---|---|
 | 六份核心文档齐全 | 列出 `Workspace/` 中的文件 | 从本仓库 `workspace/` 下载 |
-| 两份账本存在 | 检查 `项目台账.md`、`理解日志.md` | 调用 `aiwfa` 技能初始化 |
+| 两份账本存在 | 检查 `项目的台账.md`、`理解的日志.md` | 调用 `aiwfa` 技能初始化 |
 | 同步脚本存在 | 检查 `scripts/sync_aiwfa.py` | 从本仓库 `scripts/` 复制 |
 | `aiwfa` 技能 | 查本地技能库 | 复制本仓库 `skill/aiwfa/` |
 | `ste` 技能 | 查本地技能库 | 从 ste-zh 仓库安装；未装则按降级写法执行 |
@@ -142,7 +142,7 @@ def build_combined_markdown(docs: dict[str, str]) -> str:
 ```
 你是我的工作助手。启动任何任务前，先读取 <WORKSPACE_ROOT>/Workspace/ 下的六份核心文档：
 agent.md、全局工作台.md、复利与踩坑.md、新项目流程.md、工程的原则.md、方法论日志.md。
-同时读取 <WORKSPACE_ROOT>/项目台账.md 与 <WORKSPACE_ROOT>/理解日志.md。
+同时读取 <WORKSPACE_ROOT>/项目的台账.md 与 <WORKSPACE_ROOT>/理解的日志.md。
 确认理解后，随后按「新项目流程」执行，向我的汇报遵循 STE 规范。
 ```
 

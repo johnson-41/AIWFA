@@ -119,10 +119,10 @@
   <rect x="120" y="688" width="150" height="26" rx="8" fill="#DCE7EE"/>
   <text x="132" y="706" class="t-group" fill="#2F5D7A">根目录与归档</text>
   <rect x="124" y="724" width="260" height="76" rx="10" fill="#EDF3F7" stroke="#C3D5E1"/>
-  <text x="144" y="754" class="t-doc">项目台账.md</text>
+  <text x="144" y="754" class="t-doc">项目的台账.md</text>
   <text x="144" y="778" class="t-docsub">编号登记 · 状态 · 交付与修订截止</text>
   <rect x="400" y="724" width="260" height="76" rx="10" fill="#EDF3F7" stroke="#C3D5E1"/>
-  <text x="420" y="754" class="t-doc">理解日志.md</text>
+  <text x="420" y="754" class="t-doc">理解的日志.md</text>
   <text x="420" y="778" class="t-docsub">理解复核 · 1–4 数字确认</text>
   <rect x="124" y="816" width="260" height="76" rx="10" fill="#EAF3EE" stroke="#7FC6A2"/>
   <text x="144" y="846" class="t-doc">scripts/sync_aiwfa.py</text>
