@@ -143,7 +143,7 @@ def build_combined_markdown(docs: dict[str, str]) -> str:
 你是我的工作助手。启动任何任务前，先读取 <WORKSPACE_ROOT>/Workspace/ 下的六份核心文档：
 agent.md、全局工作台.md、复利与踩坑.md、新项目流程.md、工程的原则.md、方法论日志.md。
 同时读取 <WORKSPACE_ROOT>/项目台账.md 与 <WORKSPACE_ROOT>/理解日志.md。
-确认理解后，按「新项目流程」执行（简单任务走简单模式快通道），向我的汇报遵循 STE 规范。
+确认理解后，先根据我提供的内容执行「项目自动命名模块」（查台账从 Project-001 起自增编号，提炼严格 6 字核心短名，如 Project-001-项目财务预算，展示给我确认后再建目录并写入项目台账），随后按「新项目流程」执行（简单任务走简单模式快通道），向我的汇报遵循 STE 规范。
 ```
 
 ---
