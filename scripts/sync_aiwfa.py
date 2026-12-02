@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AIWFA 单真源同步与备份脚本。
+"""AIWFA 单真源同步与备份脚本（v2.0）。
 
 功能：
 1. 从真源目录（默认本仓库 workspace/，或通过 --source 指定本地 <WORKSPACE_ROOT>/Workspace）
@@ -85,7 +85,7 @@ def extract_version_meta(workbench_text: str) -> tuple[str, str, str]:
     if match:
         return match.group(1), match.group(2), match.group(3).strip()
     today = dt.date.today().isoformat()
-    return "v1.5", today, "单真源同步更新"
+    return "v2.0", today, "单真源同步更新"
 
 
 def build_combined_markdown(docs: dict[str, str]) -> str:
@@ -95,22 +95,20 @@ def build_combined_markdown(docs: dict[str, str]) -> str:
 > 版本 {version} ｜ {date_str} ｜ 变更：{summary}
 >
 > AIWFA（AI Workspace Framework Agent）工作区行为规范，可移植的 Agent 工作框架，适用于任何 AI 助手（Claude、Codex、GPT、Gemini、Antigravity 等）。
-> 把专属路径与账号全部换成占位符，其余规则与成型版完全一致。
+> 遵循「一规一源 + 指针引用」与「软规则 + 脚本硬门禁」设计。
 >
 > **位置变量 `<WORKSPACE_ROOT>`**：你自选的工作区根目录，例如 `~/work` 或 `D:\\work`。
-> 目录结构：`Workspace/`（六份核心文档与备份）+ `Workspace/Project/`（交付型项目与归档）
-> + 根目录 `项目的台账.md`、`理解的日志.md`、`scripts/`。
+> 目录结构：`Workspace/`（六份核心文档、备份与 `LedgerArchive/`）+ `Workspace/Project/`（交付型与长期运营型项目及 `Archive/`）
+> + 根目录 `项目的台账.md`、`理解的日志.md`、`scripts/`（4 个零依赖脚本）。
 >
 > **两种接入方式**：
-> - **完整工作区版**：按下方三步初始化 `Workspace/`、`Workspace/Project/` 与双账本，适合项目交付、研究报告与多任务长期协作。
-> - **轻量分层版（`lite/`）**：仅吸收「常驻精简规则（规则层级 + STE 汇报 + 工程原则）+ 按需触发技能（理解复核 + 思维模型增强盲点排查 + 轻量复利踩坑）」，适合持续迭代软件工程与日常低 Token 协作。
+> - **完整工作区版**：初始化 `Workspace/`、`Workspace/Project/`、双账本与 4 个运维脚本，覆盖交付型、长期运营型（Ongoing）与持续迭代研发三类项目。
+> - **轻量分层版（`lite/`）**：仅吸收「常驻精简规则（`aiwfa-core.md`）+ 按需触发技能（`aiwfa-lite`）」，适合持续迭代软件工程与日常低 Token 协作。
 >
 > **初始化步骤（三步）**：
-> 1. **确定工作区位置**：选定（或创建）工作区根目录 `<WORKSPACE_ROOT>`，并在其下**同时**创建 `Workspace/` 与 `Workspace/Project/` 两个目录。
-> 2. **放置文档与安装技能**：把六份核心文档放入 `<WORKSPACE_ROOT>/Workspace/`，并按需安装 `aiwfa`、`ste`、`blindspot-audit` 三个技能（见「初始化检查」）。
-> 3. **执行文档，发送启动提示词**：给 AI 助手发「启动接入提示词」（见文末），并把提示词中的路径替换为第 1 步确定的实际位置。
->
-> **关于 STE 汇报规范**：该规范源自开源技能 `ste`（原名 ste-zh，ASD-STE100 简化技术中文，MIT 许可）。有 skill 机制则安装；没有，就按「Agent 指令·4.7 节」的降级写法执行。
+> 1. **确定工作区位置**：选定（或创建）工作区根目录 `<WORKSPACE_ROOT>`，同时创建 `Workspace/`、`Workspace/Project/`、`Workspace/LedgerArchive/` 与 `scripts/`。
+> 2. **放置文档、脚本并按需安装技能**：将 `workspace/` 六份文档放入 `Workspace/`，`scripts/` 四个脚本放入 `scripts/`，按需安装 `aiwfa`、`ste`、`blindspot-audit` 技能。
+> 3. **发送精简启动提示词**：发给任意 AI 助手（路径替换为第 1 步实际位置）。
 >
 > **本文件由 `scripts/sync_aiwfa.py` 自动生成，请勿手工编辑。**
 
@@ -128,16 +126,14 @@ def build_combined_markdown(docs: dict[str, str]) -> str:
 
 | 检查项 | 命令或方法 | 缺失时的处理 |
 |---|---|---|
-| 六份核心文档齐全 | 列出 `Workspace/` 中的文件 | 从本仓库 `workspace/` 下载 |
-| 两份账本存在 | 检查 `项目的台账.md`、`理解的日志.md` | 调用 `aiwfa` 技能初始化 |
-| 同步脚本存在 | 检查 `scripts/sync_aiwfa.py` | 从本仓库 `scripts/` 复制 |
+| 六份核心文档齐全 | `python3 scripts/check_workspace.py` | 从本仓库 `workspace/` 下载 |
+| 两份账本与归档目录 | 检查 `项目的台账.md`、`理解的日志.md`、`Workspace/LedgerArchive/` | 调用 `aiwfa` 技能初始化 |
+| 4 个运维脚本存在 | 检查 `scripts/{new_project,archive_ledgers,check_workspace,sync_aiwfa}.py` | 从本仓库 `scripts/` 复制 |
 | `aiwfa` 技能 | 查本地技能库 | 复制本仓库 `skill/aiwfa/` |
-| `ste` 技能 | 查本地技能库 | 从 ste-zh 仓库安装；未装则按降级写法执行 |
-| `blindspot-audit` 技能 | 查本地技能库 | 从 MJL-ren/blindspot-audit 安装；未装则用内置增强盲点清单 |
+| `ste` 技能 | 查本地技能库 | 从 ste-zh 安装；未装按 `agent.md §4.7` 降级写法执行 |
+| `blindspot-audit` 技能 | 查本地技能库 | 从 MJL-ren/blindspot-audit 安装；未装按 `新项目流程.md §3.7` 执行 |
 
 ## 附：启动接入提示词
-
-接入按三步执行：① 确定工作区位置（`<WORKSPACE_ROOT>`）→ ② 放置六份核心文档并安装技能 → ③ 把下面这段发给你的 AI 助手（提示词中的路径替换为实际位置）：
 
 ```
 你是我的工作助手。启动任何任务前，先读取 <WORKSPACE_ROOT>/Workspace/ 下的六份核心文档：

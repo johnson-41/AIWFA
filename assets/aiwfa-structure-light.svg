@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1080" viewBox="0 0 1400 1080" role="img" aria-label="AIWFA v1.5 结构规范图：用户、AI 助手、规则中枢 Workspace、项目统一存放于 Workspace/Project、两份账本与归档闭环">
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1080" viewBox="0 0 1400 1080" role="img" aria-label="AIWFA v2.0 结构规范图：用户、AI 助手、规则中枢 Workspace、项目统一存放于 Workspace/Project、两份账本与归档闭环">
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 0 L 10 5 L 0 10 z" fill="#7A8B95"/>
@@ -30,11 +30,11 @@
 
   <!-- 标题 -->
   <text x="56" y="58" class="t-title">AIWFA 工作区框架规范</text>
-  <text x="56" y="82" class="t-sub">v1.5 · 2026-11-29 · 项目统一存放于 Workspace/Project/</text>
+  <text x="56" y="82" class="t-sub">v2.0 · 2026-12-03 · 项目统一存放于 Workspace/Project/</text>
   <g>
     <rect x="1120" y="36" width="236" height="34" rx="17" fill="#EAF3EE" stroke="#CBE0D4"/>
     <circle cx="1140" cy="53" r="5" fill="#2E6B52"/>
-    <text x="1154" y="58" font-family="Noto Sans Mono CJK SC,monospace" font-size="13" fill="#2E6B52">版本 v1.5 ｜ 2026-11-29</text>
+    <text x="1154" y="58" font-family="Noto Sans Mono CJK SC,monospace" font-size="13" fill="#2E6B52">版本 v2.0 ｜ 2026-12-03</text>
   </g>
 
   <!-- 顶部：用户 → AI 助手 → 项目工作区 -->
@@ -59,8 +59,8 @@
   <rect x="1036" y="168" width="304" height="148" rx="14" fill="#F4EEFB" stroke="#B79BDE" stroke-width="1.6"/>
   <text x="1062" y="206" class="t-node">项目工作区</text>
   <text x="1062" y="232" class="t-doc">Workspace/Project/Project-NNN</text>
-  <text x="1062" y="258" class="t-nodesub">背景 · 产出 · Token 核算（可选）</text>
-  <text x="1062" y="282" class="t-nodesub">修订窗关闭后归档进 Archive/</text>
+  <text x="1062" y="258" class="t-nodesub">背景+状态锚点 · L1/L2/L3 隐私</text>
+  <text x="1062" y="282" class="t-nodesub">交付型归档只读 · 长期运营型滚动</text>
 
   <!-- 技能库 -->
   <rect x="516" y="84" width="300" height="64" rx="12" fill="#F1F4F6" stroke="#C9D4DA"/>
@@ -87,16 +87,16 @@
 
   <rect x="928" y="392" width="388" height="84" rx="12" fill="#F4EEFB" stroke="#B79BDE"/>
   <text x="952" y="428" class="t-doc">复利与踩坑.md</text>
-  <text x="952" y="454" class="t-docsub">经验资产 · 只增不删</text>
+  <text x="952" y="454" class="t-docsub">高频红线置顶 · 经验毕业归档</text>
 
   <!-- 第二行 -->
   <rect x="124" y="494" width="370" height="84" rx="12" fill="#F4EEFB" stroke="#B79BDE"/>
   <text x="148" y="530" class="t-doc">新项目流程.md</text>
-  <text x="148" y="556" class="t-docsub">8 步 SOP · 三档模式 · 增强盲点闭环</text>
+  <text x="148" y="556" class="t-docsub">三类形态 · 设计策展 · 增强盲点</text>
 
   <rect x="516" y="494" width="390" height="84" rx="12" fill="#F4EEFB" stroke="#B79BDE"/>
   <text x="540" y="530" class="t-doc">工程的原则.md</text>
-  <text x="540" y="556" class="t-docsub">代码任务执行基线 · 7 条原则</text>
+  <text x="540" y="556" class="t-docsub">代码与高风险基线 · 8 条原则</text>
 
   <rect x="928" y="494" width="388" height="84" rx="12" fill="#F4EEFB" stroke="#B79BDE"/>
   <text x="952" y="530" class="t-doc">方法论日志.md</text>
@@ -125,8 +125,8 @@
   <text x="420" y="754" class="t-doc">理解的日志.md</text>
   <text x="420" y="778" class="t-docsub">理解复核 · 1–4 数字确认</text>
   <rect x="124" y="816" width="260" height="76" rx="10" fill="#EAF3EE" stroke="#7FC6A2"/>
-  <text x="144" y="846" class="t-doc">scripts/sync_aiwfa.py</text>
-  <text x="144" y="870" class="t-docsub">单真源同步 · 生成当日备份</text>
+  <text x="144" y="846" class="t-doc">scripts/ (4 个运维脚本)</text>
+  <text x="144" y="870" class="t-docsub">原子建档 · 季度归档 · 体检 · 同步</text>
   <rect x="400" y="816" width="260" height="76" rx="10" fill="#FDF1F0" stroke="#E7B4B1"/>
   <text x="420" y="846" class="t-doc">Workspace/Project/Archive/</text>
   <text x="420" y="870" class="t-docsub">已归档项目 · 只读</text>
