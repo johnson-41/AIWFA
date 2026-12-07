@@ -1,10 +1,6 @@
 ---
 name: agy-multi-agent
-description: >-
-  Antigravity 2.0 多智能体并发协作与独立验收按需手册（配合 AIWFA v2.1 分层使用，平时 0 常驻占用）。
-  当用户准备对大型多模块代码库启动多 Agent 协作、需要判断该用单 Agent / 子智能体 / /swarm / /boost / /teamwork / /run-workflow、
-  配置项目级 AGENTS.md 与 rules/never.md、开展「先只读摸底再并发写入」两轮法，或设立跨模型独立 @verifier 验收时激活；
-  小改动、单文件修改或非代码交付型日常任务无需激活本技能。
+description: "Antigravity 多智能体并发调度与跨模型 @verifier 独立验收手册：用于 /swarm /boost /teamwork /run-workflow 选型、先只读再并发写入与 AGENTS.md 模板。小改动不触发。"
 ---
 
 # AGY Multi-Agent · Antigravity 多智能体并发调度与独立验收手册

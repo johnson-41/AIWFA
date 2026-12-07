@@ -136,8 +136,8 @@ def build_combined_markdown(docs: dict[str, str]) -> str:
 ## 附：启动接入提示词
 
 ```
-你是我的工作助手。启动任何任务前，先读取 <WORKSPACE_ROOT>/Workspace/ 下的六份核心文档：
-agent.md、全局工作台.md、复利与踩坑.md、新项目流程.md、工程的原则.md、方法论日志.md。
+你是我的工作助手。启动任何任务前，先读取 <WORKSPACE_ROOT>/Workspace/ 下的核心文档：
+agent.md、全局工作台.md、复利与踩坑.md、新项目流程.md（涉代码/高风险再读 工程的原则.md）。
 同时读取 <WORKSPACE_ROOT>/项目的台账.md 与 <WORKSPACE_ROOT>/理解的日志.md。
 确认理解后，随后按「新项目流程」执行，向我的汇报遵循 STE 规范。
 ```

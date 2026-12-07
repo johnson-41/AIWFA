@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""AIWFA 账本季度滚动归档脚本（控制冷启动上下文体积）。
+"""AIWFA 账本滚动归档脚本（v2.2 · 控制冷启动上下文体积）。
 
 规则：
 1. `项目的台账.md`：仅迁移状态为「已完成」且归档日期非空（且非 `—`）的历史项目行，
    按归档日期（YYYY-MM-DD）归入 `Workspace/LedgerArchive/项目的台账_YYYY-QN.md`。
    活跃项目、长期运营型项目与「下一个可用编号」始终保留在根目录。
-2. `理解的日志.md`：根目录保留最近 `--keep` 条（默认 30 条）；超出条数且早于 `--days` 天
-   （默认 30 天）的历史行，按记录日期归入 `Workspace/LedgerArchive/理解的日志_YYYY-QN.md`。
+2. `理解的日志.md`：根目录仅保留最近 `--keep` 条（默认 10 条）；
+   超出条数（且满足 `--days`，默认 0 即不再死等 30 天）立即按记录日期归入
+   `Workspace/LedgerArchive/理解的日志_YYYY-QN.md`（只读）。
 3. 支持 `--dry-run` 预览不写入。
 """
 
@@ -134,7 +135,7 @@ def archive_understanding_log(ws_root: Path, keep: int, days: int, dry_run: bool
         print(f"理解的日志: 当前 {len(data_rows)} 条 ≤ 保留阈值 {keep} 条，无需归档")
         return 0
 
-    cutoff = dt.date.today() - dt.timedelta(days=days)
+    cutoff = dt.date.today() - dt.timedelta(days=days) if days > 0 else None
     overflow_count = len(data_rows) - keep
     candidates = data_rows[:overflow_count]
     kept_tail = data_rows[overflow_count:]
@@ -143,6 +144,10 @@ def archive_understanding_log(ws_root: Path, keep: int, days: int, dry_run: bool
 
     for row in candidates:
         m = DATE_RE.search(row)
+        if cutoff is None:
+            q = quarter_key(m.group(0) if m else "")
+            archived_by_q[q].append(row)
+            continue
         if m:
             row_date = dt.date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
             if row_date < cutoff:
@@ -159,16 +164,16 @@ def archive_understanding_log(ws_root: Path, keep: int, days: int, dry_run: bool
         tmp = log_path.with_suffix(".md.tmp")
         tmp.write_text("\n".join(rebuilt).rstrip("\n") + "\n", encoding="utf-8")
         os.replace(tmp, log_path)
-    print(f"理解的日志: {'预计归档' if dry_run else '已归档'} {moved} 条超期历史记录（保留 {len(kept_head) + len(kept_tail)} 条）")
+    print(f"理解的日志: {'预计归档' if dry_run else '已归档'} {moved} 条历史记录（保留 {len(kept_head) + len(kept_tail)} 条）")
     return moved
 
 
 def main(argv: list[str]) -> int:
     default_root = Path(__file__).resolve().parent.parent
-    parser = argparse.ArgumentParser(description="AIWFA 账本按季度滚动只读归档工具。")
+    parser = argparse.ArgumentParser(description="AIWFA 账本滚动只读归档工具。")
     parser.add_argument("--workspace", type=Path, default=default_root, help="工作区根目录")
-    parser.add_argument("--keep", type=int, default=30, help="理解的日志根目录最少保留条数（默认 30）")
-    parser.add_argument("--days", type=int, default=30, help="超过多少天且超出保留条数才归档（默认 30）")
+    parser.add_argument("--keep", type=int, default=10, help="理解的日志根目录保留最新条数（默认 10）")
+    parser.add_argument("--days", type=int, default=0, help="可选天数门槛（默认 0：超出保留条数即归档）")
     parser.add_argument("--dry-run", action="store_true", help="只预览不修改文件")
     args = parser.parse_args(argv)
 

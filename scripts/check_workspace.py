@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""AIWFA 工作区一键体检硬门禁脚本。
+"""AIWFA 工作区一键体检硬门禁脚本（v2.2 · 7 大项校验）。
 
-检查项（5 大项）：
-1. 规则中枢与脚本齐全检查（6 份核心文档 + 双账本 + 4 个脚本）。
-2. 目录与台账编号对齐检查（防孤儿项目目录、防重复编号）。
-3. 项目命名规范校验（Project-NNN-短名，纯中文严格 6 字 / 含英数 4–8 字符）。
+检查项：
+1. 规则中枢与双账本齐全检查。
+2. 目录与台账编号对齐检查（防孤儿目录、防重号）。
+3. 项目命名规范校验（纯中文严格 6 字 / 含英数 4–8 字符）。
 4. 活跃项目 `背景情况.md` 存在性与八段结构检查。
-5. 隐私与公开脱敏检查（检查公开副本无 `<!-- personal -->` 泄露、无个人绝对路径泄露；
-   可选联动 `--repo-root` 运行 `sync_aiwfa.py --check`）。
+5. 上下文体积门禁（`理解的日志.md` 超 12 KB 或超 15 条、`复利与踩坑.md` 超 5.5 KB 触发瘦身告警）。
+6. 根目录双账本 L3 高敏明文防泄露扫描（18 位身份证 / 11 位大陆手机号）。
+7. 公开仓库脱敏与同步一致性检查（可选联动 `--repo-root`）。
 """
 
 from __future__ import annotations
@@ -28,14 +29,8 @@ CORE_DOCS = [
 ]
 
 REQUIRED_BG_SECTIONS = [
-    "## 一、",
-    "## 二、",
-    "## 三、",
-    "## 四、",
-    "## 五、",
-    "## 六、",
-    "## 七、",
-    "## 八、",
+    "## 一、", "## 二、", "## 三、", "## 四、",
+    "## 五、", "## 六、", "## 七、", "## 八、",
 ]
 
 PROJECT_DIR_RE = re.compile(r"^(Project-\d{3,})-(.+)$")
@@ -44,6 +39,8 @@ ALNUM_MIX_RE = re.compile(r"^[\u4e00-\u9fffA-Za-z0-9]+$")
 LEDGER_ID_RE = re.compile(r"^\|\s*(Project-\d{3,})\s*\|")
 PERSONAL_TAG_RE = re.compile(r"^\s*<!--\s*personal(?::start)?\s*-->\s*$", re.MULTILINE)
 ABS_USER_PATH_RE = re.compile(r"(/Users/[A-Za-z0-9._-]+/|C:\\\\Users\\\\[A-Za-z0-9._-]+\\\\)")
+CN_ID_RE = re.compile(r"(?<!\d)[1-9]\d{5}(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}[\dXx](?!\d)")
+CN_PHONE_RE = re.compile(r"(?<!\d)1[3-9]\d{9}(?!\d)")
 
 
 def check_short_name(short_name: str) -> str | None:
@@ -60,11 +57,11 @@ def check_short_name(short_name: str) -> str | None:
 
 def main(argv: list[str]) -> int:
     default_root = Path(__file__).resolve().parent.parent
-    parser = argparse.ArgumentParser(description="AIWFA 工作区一键体检工具。")
+    parser = argparse.ArgumentParser(description="AIWFA 工作区一键体检工具（7 大项）。")
     parser.add_argument("--workspace", type=Path, default=default_root, help="工作区根目录")
     parser.add_argument("--repo-root", type=Path, default=None, help="可选：联动校验公开仓库同步与脱敏")
     parser.add_argument("--installed-skill-dir", type=Path, default=None, help="可选：联动校验全局 aiwfa 技能副本")
-    parser.add_argument("--strict", action="store_true", help="将历史存量警告也视为失败返回码 1")
+    parser.add_argument("--strict", action="store_true", help="将提示告警也视为失败返回码 1")
     args = parser.parse_args(argv)
 
     ws_root = args.workspace.expanduser().resolve()
@@ -133,7 +130,30 @@ def main(argv: list[str]) -> int:
         if pid not in ledger_set:
             warnings.append(f"孤儿项目目录（未登记在项目的台账）: {path.name}")
 
-    # 5. 公开仓库脱敏与同步校验（可选）
+    # 5. 上下文体积门禁（防止冷启动膨胀）
+    if log_path.is_file():
+        log_size = log_path.stat().st_size
+        log_rows = sum(
+            1 for ln in log_path.read_text(encoding="utf-8").splitlines()
+            if ln.strip().startswith("|") and not ln.strip().startswith("| 日期") and not ln.strip().startswith("|---")
+        )
+        if log_size > 12288 or log_rows > 15:
+            warnings.append(f"理解的日志体积偏大（{log_size:,} B / {log_rows} 条），建议运行 scripts/archive_ledgers.py 瘦身")
+    pitfalls_path = ws_dir / "复利与踩坑.md"
+    if pitfalls_path.is_file() and pitfalls_path.stat().st_size > 5632:
+        warnings.append(f"复利与踩坑.md 体积偏大（{pitfalls_path.stat().st_size:,} B），建议将长案例迁入 LedgerArchive/踩坑案例库.md")
+
+    # 6. 根目录双账本高敏明文扫描
+    for f in (ledger_path, log_path):
+        if not f.is_file():
+            continue
+        txt = f.read_text(encoding="utf-8")
+        if CN_ID_RE.search(txt):
+            errors.append(f"高敏防泄露阻断：{f.name} 疑似含 18 位身份证号明文")
+        if CN_PHONE_RE.search(txt):
+            errors.append(f"高敏防泄露阻断：{f.name} 疑似含 11 位手机号明文")
+
+    # 7. 公开仓库脱敏与同步校验（可选）
     if args.repo_root:
         repo = args.repo_root.expanduser().resolve()
         sync_script = repo / "scripts" / "sync_aiwfa.py"
@@ -164,7 +184,7 @@ def main(argv: list[str]) -> int:
         for w in warnings:
             print(f"  ! {w}")
     if not errors and not warnings:
-        print("\n[通过] 全部 5 项体检无错误、无告警。")
+        print("\n[通过] 全部 7 项体检无错误、无告警。")
     elif not errors:
         print("\n[通过（含告警）] 无阻断错误。")
 
