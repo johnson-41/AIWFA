@@ -1,6 +1,6 @@
 <h1 align="center">AIWFA</h1>
 <p align="center">（AI Workspace Framework Agent 工作区框架规范）</p>
-<p align="center"><b>v2.0 · 2026-12-03</b> — 一规一源 + 4 脚本硬门禁 + 长期运营型 + 隐私分级 + 视觉设计技能策展 + 跨会话状态锚点</p>
+<p align="center"><b>v2.1 · 2026-12-07</b> — 一规一源 + 4 脚本硬门禁 + 验收反作弊红线 + 独立多智能体按需 Skill（<code>agy-multi-agent</code>）</p>
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
 ![Works with](https://img.shields.io/badge/Works%20with-Claude%20%C2%B7%20Codex%20%C2%B7%20GPT%20%C2%B7%20Gemini-blue)
@@ -33,7 +33,7 @@
 |---|---|---|
 | **最适合场景** | 交付型项目、长期运营型项目、多项目统一建档与归档 | 持续迭代软件工程（独立 Git 仓库）、日常低 Token 高频协作 |
 | **常驻上下文** | 六份核心文档（一规一源瘦身）+ 活跃双账本（小任务走快通道） | 仅 1 份 `aiwfa-core.md`（~3.1 KB）常驻，其余按需触发 |
-| **包含机制** | 原子取号建档、季度账本归档、五项体检、三类形态、设计技能策展、增强盲点闭环 | 5 级裁决 + 工程 8 原则（含回滚点）+ STE（常驻）；理解复核 + 设计策展 + 增强盲点 + 状态锚点（按需） |
+| **包含机制** | 原子取号建档、季度账本归档、五项体检、三类形态、设计技能策展、增强盲点闭环 | 5 级裁决 + 工程 8 原则（含反作弊红线与回滚点）+ STE（常驻）；`aiwfa-lite` 与可选 `agy-multi-agent`（按需） |
 | **接入方式** | 见下方「三步接入」 | 见 [`lite/README.md`](lite/README.md) |
 
 ## 🏗️ 框架长什么样
