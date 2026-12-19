@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Sync check
+        run: python3 scripts/sync_aiwfa.py --check
+      - name: Repo consistency and desensitization
+        run: python3 scripts/check_workspace.py --repo-root .
+      - name: Unit and smoke tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Cold-start measurement
+        run: python3 scripts/measure_cold_start.py

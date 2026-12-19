@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AIWFA 单真源同步与备份脚本（v2.0）。
+"""AIWFA 单真源同步与备份脚本。
 
 功能：
 1. 从真源目录（默认本仓库 workspace/，或通过 --source 指定本地 <WORKSPACE_ROOT>/Workspace）
@@ -23,6 +23,12 @@ import re
 import sys
 from pathlib import Path
 
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from aiwfa_config import ON_DEMAND_DOCS, STARTUP_PROMPT, VERSION, VERSION_DATE  # noqa: E402
+
 DOC_SPECS: list[tuple[str, str]] = [
     ("agent.md", "一、Agent 核心准则与指令"),
     ("全局工作台.md", "二、全局工作台"),
@@ -30,6 +36,10 @@ DOC_SPECS: list[tuple[str, str]] = [
     ("新项目流程.md", "四、新项目流程"),
     ("工程的原则.md", "五、工程的原则"),
     ("方法论日志.md", "六、方法论日志"),
+]
+
+ON_DEMAND_SPECS: list[tuple[str, str]] = [
+    ("多Agent协作.md", "七、多 Agent 协作约定"),
 ]
 
 PERSONAL_START_RE = re.compile(r"^\s*<!--\s*personal(?::start)?\s*-->\s*$")
@@ -85,7 +95,7 @@ def extract_version_meta(workbench_text: str) -> tuple[str, str, str]:
     if match:
         return match.group(1), match.group(2), match.group(3).strip()
     today = dt.date.today().isoformat()
-    return "v2.0", today, "单真源同步更新"
+    return VERSION, today, "单真源同步更新"
 
 
 def build_combined_markdown(docs: dict[str, str]) -> str:
@@ -99,15 +109,15 @@ def build_combined_markdown(docs: dict[str, str]) -> str:
 >
 > **位置变量 `<WORKSPACE_ROOT>`**：你自选的工作区根目录，例如 `~/work` 或 `D:\\work`。
 > 目录结构：`Workspace/`（六份核心文档、备份与 `LedgerArchive/`）+ `Workspace/Project/`（交付型与长期运营型项目及 `Archive/`）
-> + 根目录 `项目的台账.md`、`理解的日志.md`、`scripts/`（4 个零依赖脚本）。
+> + 根目录 `项目的台账.md`、`理解的日志.md`、`scripts/`（零依赖运维脚本，含一键初始化）。
 >
 > **两种接入方式**：
-> - **完整工作区版**：初始化 `Workspace/`、`Workspace/Project/`、双账本与 4 个运维脚本，覆盖交付型、长期运营型（Ongoing）与持续迭代研发三类项目。
+> - **完整工作区版**：初始化 `Workspace/`、`Workspace/Project/`、`Workspace/Project/Archive/`、`Workspace/LedgerArchive/`、双账本与运维脚本，覆盖交付型、长期运营型（Ongoing）与持续迭代研发三类项目。推荐 `python3 scripts/init_workspace.py --target <WORKSPACE_ROOT>`。
 > - **轻量分层版（`lite/`）**：仅吸收「常驻精简规则（`aiwfa-core.md`）+ 按需触发技能（`aiwfa-lite`）」，适合持续迭代软件工程与日常低 Token 协作。
 >
 > **初始化步骤（三步）**：
-> 1. **确定工作区位置**：选定（或创建）工作区根目录 `<WORKSPACE_ROOT>`，同时创建 `Workspace/`、`Workspace/Project/`、`Workspace/LedgerArchive/` 与 `scripts/`。
-> 2. **放置文档、脚本并按需安装技能**：将 `workspace/` 六份文档放入 `Workspace/`，`scripts/` 四个脚本放入 `scripts/`，按需安装 `aiwfa`、`ste`、`blindspot-audit` 技能。
+> 1. **确定工作区位置**：选定（或创建）工作区根目录 `<WORKSPACE_ROOT>`。推荐运行 `python3 scripts/init_workspace.py --target <WORKSPACE_ROOT>`；手工时同时创建 `Workspace/`、`Workspace/Project/`、`Workspace/Project/Archive/`、`Workspace/LedgerArchive/` 与 `scripts/`。
+> 2. **放置文档、脚本并按需安装技能**：将 `workspace/` 六份核心文档与按需文档 `多Agent协作.md` 放入 `Workspace/`，`scripts/` 运维脚本放入 `scripts/`。按需安装 `aiwfa`、`blindspot-audit` 技能。STE 汇报规范已内置于 `agent.md §4.7`，无需重复安装 `ste`。
 > 3. **发送精简启动提示词**：发给任意 AI 助手（路径替换为第 1 步实际位置）。
 >
 > **本文件由 `scripts/sync_aiwfa.py` 自动生成，请勿手工编辑。**
@@ -116,30 +126,29 @@ def build_combined_markdown(docs: dict[str, str]) -> str:
 """
 
     sections: list[str] = [header.rstrip("\n")]
-    for filename, section_title in DOC_SPECS:
+    for filename, section_title in DOC_SPECS + ON_DEMAND_SPECS:
+        if filename not in docs:
+            continue
         body = docs[filename].strip()
         sections.append(f"\n\n## {section_title}\n\n{body}\n\n---")
 
-    footer = """
+    footer = f"""
 
 ## 初始化检查
 
 | 检查项 | 命令或方法 | 缺失时的处理 |
 |---|---|---|
-| 六份核心文档齐全 | `python3 scripts/check_workspace.py` | 从本仓库 `workspace/` 下载 |
-| 两份账本与归档目录 | 检查 `项目的台账.md`、`理解的日志.md`、`Workspace/LedgerArchive/` | 调用 `aiwfa` 技能初始化 |
-| 4 个运维脚本存在 | 检查 `scripts/{new_project,archive_ledgers,check_workspace,sync_aiwfa}.py` | 从本仓库 `scripts/` 复制 |
+| 六份核心文档齐全 | `python3 scripts/check_workspace.py --workspace <WORKSPACE_ROOT>` | 运行 `python3 scripts/init_workspace.py --target <WORKSPACE_ROOT>` |
+| 两份账本与归档目录 | 检查 `项目的台账.md`、`理解的日志.md`、`Workspace/Project/Archive/`、`Workspace/LedgerArchive/` | 运行一键初始化脚本，已有文件不会被覆盖 |
+| 运维脚本存在 | 检查 `scripts/{{init_workspace,new_project,archive_ledgers,check_workspace,sync_aiwfa}}.py` 与 `scripts/aiwfa_config.py` | 从本仓库 `scripts/` 复制 |
 | `aiwfa` 技能 | 查本地技能库 | 复制本仓库 `skill/aiwfa/` |
-| `ste` 技能 | 查本地技能库 | 从 ste-zh 安装；未装按 `agent.md §4.7` 降级写法执行 |
+| STE 汇报规范 | 读 `agent.md §4.7` | 已内置，无需重复安装 `ste`；无技能机制时按内置条文执行 |
 | `blindspot-audit` 技能 | 查本地技能库 | 从 MJL-ren/blindspot-audit 安装；未装按 `新项目流程.md §3.7` 执行 |
 
 ## 附：启动接入提示词
 
 ```
-你是我的工作助手。启动任何任务前，先读取 <WORKSPACE_ROOT>/Workspace/ 下的核心文档：
-agent.md、全局工作台.md、复利与踩坑.md、新项目流程.md（涉代码/高风险再读 工程的原则.md）。
-同时读取 <WORKSPACE_ROOT>/项目的台账.md 与 <WORKSPACE_ROOT>/理解的日志.md。
-确认理解后，随后按「新项目流程」执行，向我的汇报遵循 STE 规范。
+{STARTUP_PROMPT}
 ```
 
 ---
@@ -223,13 +232,14 @@ def main(argv: list[str]) -> int:
     combined_path = repo_root / "AIWFA.md"
 
     missing = [name for name, _ in DOC_SPECS if not (source_dir / name).is_file()]
+    missing += [name for name in ON_DEMAND_DOCS if not (source_dir / name).is_file()]
     if missing:
         print(f"[错误] 真源目录 {source_dir} 缺少核心文档: {', '.join(missing)}", file=sys.stderr)
         return 2
 
     raw_docs: dict[str, str] = {}
     public_docs: dict[str, str] = {}
-    for filename, _ in DOC_SPECS:
+    for filename, _ in DOC_SPECS + ON_DEMAND_SPECS:
         raw_text = (source_dir / filename).read_text(encoding="utf-8")
         raw_docs[filename] = raw_text.rstrip("\n") + "\n"
         public_docs[filename] = strip_personal_blocks(raw_text)

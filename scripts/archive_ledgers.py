@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AIWFA 账本滚动归档脚本（v2.2 · 控制冷启动上下文体积）。
+"""AIWFA 账本滚动归档脚本（控制冷启动上下文体积）。
 
 规则：
 1. `项目的台账.md`：仅迁移状态为「已完成」且归档日期非空（且非 `—`）的历史项目行，
@@ -17,11 +17,28 @@ import argparse
 import datetime as dt
 import os
 import re
+import stat
 import sys
 from collections import defaultdict
 from pathlib import Path
 
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from aiwfa_config import LOG_KEEP_ROWS, VERSION  # noqa: E402
+
 DATE_RE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
+ARCHIVE_READONLY_MODE = stat.S_IRUSR | stat.S_IRGRP | stat.S_IROTH
+
+
+def make_writable(path: Path) -> None:
+    if path.exists():
+        path.chmod(path.stat().st_mode | stat.S_IWUSR)
+
+
+def make_readonly(path: Path) -> None:
+    path.chmod(ARCHIVE_READONLY_MODE)
 
 
 def quarter_key(date_str: str) -> str:
@@ -38,12 +55,17 @@ def quarter_key(date_str: str) -> str:
 def append_archive_rows(archive_path: Path, title: str, header_lines: list[str], rows: list[str]) -> None:
     archive_path.parent.mkdir(parents=True, exist_ok=True)
     if not archive_path.is_file():
-        content = f"# {title}（只读归档）\n\n> 本文件由 `scripts/archive_ledgers.py` 自动归档，只读留存。\n\n"
+        content = (
+            f"# {title}（只读归档）\n\n"
+            f"> 本文件由 `scripts/archive_ledgers.py`（AIWFA {VERSION}）自动归档，只读留存。\n\n"
+        )
         content += "\n".join(header_lines) + "\n" + "\n".join(rows) + "\n"
     else:
+        make_writable(archive_path)
         existing = archive_path.read_text(encoding="utf-8").rstrip("\n")
         content = existing + "\n" + "\n".join(rows) + "\n"
     archive_path.write_text(content, encoding="utf-8")
+    make_readonly(archive_path)
 
 
 def archive_project_ledger(ws_root: Path, dry_run: bool) -> int:
@@ -172,7 +194,12 @@ def main(argv: list[str]) -> int:
     default_root = Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser(description="AIWFA 账本滚动只读归档工具。")
     parser.add_argument("--workspace", type=Path, default=default_root, help="工作区根目录")
-    parser.add_argument("--keep", type=int, default=10, help="理解的日志根目录保留最新条数（默认 10）")
+    parser.add_argument(
+        "--keep",
+        type=int,
+        default=LOG_KEEP_ROWS,
+        help=f"理解的日志根目录保留最新条数（默认 {LOG_KEEP_ROWS}）",
+    )
     parser.add_argument("--days", type=int, default=0, help="可选天数门槛（默认 0：超出保留条数即归档）")
     parser.add_argument("--dry-run", action="store_true", help="只预览不修改文件")
     args = parser.parse_args(argv)

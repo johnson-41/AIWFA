@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1080" viewBox="0 0 1400 1080" role="img" aria-label="AIWFA v2.0 结构规范图：用户、AI 助手、规则中枢 Workspace、项目统一存放于 Workspace/Project、两份账本与归档闭环">
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1080" viewBox="0 0 1400 1080" role="img" aria-label="AIWFA v2.3 结构规范图：用户、AI 助手、规则中枢 Workspace、项目统一存放于 Workspace/Project、两份账本与归档闭环">
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 0 L 10 5 L 0 10 z" fill="#7A8B95"/>
@@ -30,11 +30,11 @@
 
   <!-- 标题 -->
   <text x="56" y="58" class="t-title">AIWFA 工作区框架规范</text>
-  <text x="56" y="82" class="t-sub">v2.0 · 2026-12-03 · 项目统一存放于 Workspace/Project/</text>
+  <text x="56" y="82" class="t-sub">v2.3 · 2026-12-19 · 项目统一存放于 Workspace/Project/</text>
   <g>
     <rect x="1120" y="36" width="236" height="34" rx="17" fill="#EAF3EE" stroke="#CBE0D4"/>
     <circle cx="1140" cy="53" r="5" fill="#2E6B52"/>
-    <text x="1154" y="58" font-family="Noto Sans Mono CJK SC,monospace" font-size="13" fill="#2E6B52">版本 v2.0 ｜ 2026-12-03</text>
+    <text x="1154" y="58" font-family="Noto Sans Mono CJK SC,monospace" font-size="13" fill="#2E6B52">版本 v2.3 ｜ 2026-12-19</text>
   </g>
 
   <!-- 顶部：用户 → AI 助手 → 项目工作区 -->
@@ -125,8 +125,8 @@
   <text x="420" y="754" class="t-doc">理解的日志.md</text>
   <text x="420" y="778" class="t-docsub">理解复核 · 1–4 数字确认</text>
   <rect x="124" y="816" width="260" height="76" rx="10" fill="#EAF3EE" stroke="#7FC6A2"/>
-  <text x="144" y="846" class="t-doc">scripts/ (4 个运维脚本)</text>
-  <text x="144" y="870" class="t-docsub">原子建档 · 季度归档 · 体检 · 同步</text>
+  <text x="144" y="846" class="t-doc">scripts/ (运维脚本)</text>
+  <text x="144" y="870" class="t-docsub">初始化 · 建档 · 归档 · 体检 · 同步</text>
   <rect x="400" y="816" width="260" height="76" rx="10" fill="#FDF1F0" stroke="#E7B4B1"/>
   <text x="420" y="846" class="t-doc">Workspace/Project/Archive/</text>
   <text x="420" y="870" class="t-docsub">已归档项目 · 只读</text>
