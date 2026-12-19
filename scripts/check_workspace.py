@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AIWFA 工作区一键体检硬门禁脚本（7 大项校验）。
+"""AIWFA 工作区一键体检硬门禁脚本（8 大项校验 + 可选历史欠账基线）。
 
 检查项：
 1. 规则中枢、标准目录与双账本齐全检查。
@@ -9,15 +9,22 @@
 5. 上下文体积门禁（`理解的日志.md` 超 12 KB 或超过保留条数、`复利与踩坑.md` 超 5.5 KB 触发瘦身告警）。
 6. 根目录双账本 L3 高敏明文防泄露扫描（18 位身份证 / 11 位大陆手机号）。
 7. 公开仓库脱敏、副本一致与 lite 原则编号对齐（`--repo-root`；在框架仓库内默认自动启用）。
+8. v2.4 契约条文存在性（确认边界、改前搜旧词、盲审派活、三轮优化与验收红线）。
+
+可选历史欠账基线（baseline / ratchet，只减不增）：
+- `--write-baseline PATH` 把当前阻断错误写入基线；`--dry-run` 只预演不落盘。
+- `--baseline PATH` 允许基线内旧债继续存在，新增违规失败；旧债减少时告警并提示收紧。
+- `--tighten-baseline` 在旧债减少后把基线改写为当前剩余项。
 
 默认语义：
-- 第 1–4、6、7 项结构性/安全违规记为错误，退出码 1。
+- 第 1–4、6–8 项结构性/安全/契约违规记为错误，退出码 1。
 - 第 5 项体积超限记为告警；仅 `--strict` 时告警也导致退出码 1。
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import subprocess
 import sys
@@ -54,6 +61,14 @@ CN_PHONE_RE = re.compile(r"(?<!\d)1[3-9]\d{9}(?!\d)")
 PRINCIPLE_HEADING_RE = re.compile(r"^###\s*原则([一二三四五六七八])：\s*(.+)$")
 LITE_PRINCIPLE_RE = re.compile(r"^(\d+)\.\s*\*\*(.+?)\*\*")
 CN_NUM = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8}
+BASELINE_SCHEMA = "aiwfa-check-baseline/v1"
+V24_CONTRACTS: list[tuple[str, tuple[str, ...]]] = [
+    ("agent.md", ("必须先问", "明确豁免", "负面清单优先")),
+    ("新项目流程.md", ("搜旧词", "一次改全")),
+    ("工程的原则.md", ("三轮深度优化", "前后实证")),
+    ("多Agent协作.md", ("盲审", "接口清晰")),
+    ("复利与踩坑.md", ("历史欠账基线", "已下沉")),
+]
 
 
 def check_short_name(short_name: str) -> str | None:
@@ -158,6 +173,7 @@ def check_repo_publication(repo: Path, ws_dir: Path | None, installed_skill_dir:
         text = path.read_text(encoding="utf-8")
         if VERSION not in text:
             errors.append(f"仓库核心文档未校准到 {VERSION}: workspace/{doc}")
+    check_v24_contracts(repo / "workspace", errors)
 
 
 def check_user_workspace(
@@ -272,17 +288,92 @@ def check_user_workspace(
             if CN_PHONE_RE.search(txt):
                 errors.append(f"高敏防泄露阻断：LedgerArchive/{archived.name} 疑似含 11 位手机号明文")
 
+    check_v24_contracts(ws_dir, errors)
     return len(dir_ids), len(ledger_ids)
+
+
+def check_v24_contracts(docs_dir: Path, errors: list[str]) -> None:
+    if not docs_dir.is_dir():
+        return
+    for filename, phrases in V24_CONTRACTS:
+        path = docs_dir / filename
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8")
+        missing = [phrase for phrase in phrases if phrase not in text]
+        if missing:
+            errors.append(f"v2.4 契约缺失 `{filename}`: {', '.join(missing)}")
+
+
+def load_baseline(path: Path) -> list[str]:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    items = data.get("items", [])
+    messages: list[str] = []
+    for item in items:
+        if isinstance(item, dict) and "message" in item:
+            messages.append(str(item["message"]))
+        else:
+            messages.append(str(item))
+    return messages
+
+
+def dump_baseline(errors: list[str]) -> str:
+    payload = {
+        "schema": BASELINE_SCHEMA,
+        "version": VERSION,
+        "items": [{"message": msg} for msg in sorted(set(errors))],
+    }
+    return json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+
+
+def write_baseline_file(path: Path, errors: list[str], dry_run: bool) -> None:
+    content = dump_baseline(errors)
+    if dry_run:
+        print(f"[预演] 将写入基线 {path}（{len(set(errors))} 条），未落盘。")
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8")
+    print(f"[基线] 已写入 {path}（{len(set(errors))} 条）。")
+
+
+def apply_baseline(
+    errors: list[str],
+    warnings: list[str],
+    baseline_path: Path,
+    tighten: bool,
+    dry_run: bool,
+) -> list[str]:
+    if not baseline_path.is_file():
+        errors.append(f"缺少历史欠账基线文件: {baseline_path}")
+        return errors
+    baseline = set(load_baseline(baseline_path))
+    current = set(errors)
+    new_errors = sorted(current - baseline)
+    resolved = sorted(baseline - current)
+    remaining = sorted(current & baseline)
+    if remaining:
+        warnings.append(f"历史欠账仍在基线内（{len(remaining)} 条），只减不增。")
+    if resolved:
+        warnings.append(
+            f"历史欠账已减少 {len(resolved)} 条，请运行 --tighten-baseline 收紧基线。"
+        )
+        if tighten:
+            write_baseline_file(baseline_path, remaining, dry_run)
+    return new_errors
 
 
 def main(argv: list[str]) -> int:
     default_root = Path(__file__).resolve().parent.parent
-    parser = argparse.ArgumentParser(description=f"AIWFA {VERSION} 工作区一键体检工具（7 大项）。")
+    parser = argparse.ArgumentParser(description=f"AIWFA {VERSION} 工作区一键体检工具（8 大项）。")
     parser.add_argument("--workspace", type=Path, default=default_root, help="工作区根目录")
     parser.add_argument("--repo-root", type=Path, default=None, help="联动校验公开仓库同步与脱敏；框架仓库内默认可自动识别")
     parser.add_argument("--installed-skill-dir", type=Path, default=None, help="可选：联动校验全局 aiwfa 技能副本")
     parser.add_argument("--strict", action="store_true", help="将提示告警也视为失败返回码 1")
     parser.add_argument("--skip-repo", action="store_true", help="跳过第 7 项公开仓库脱敏与副本一致检查")
+    parser.add_argument("--baseline", type=Path, default=None, help="历史欠账基线文件；基线内旧债放行，新增违规失败")
+    parser.add_argument("--write-baseline", type=Path, default=None, help="把当前阻断错误写入基线文件")
+    parser.add_argument("--tighten-baseline", action="store_true", help="旧债减少后把 --baseline 收紧为当前剩余项")
+    parser.add_argument("--dry-run", action="store_true", help="预演基线写入或收紧，不落盘")
     args = parser.parse_args(argv)
 
     ws_root = args.workspace.expanduser().resolve()
@@ -311,6 +402,23 @@ def main(argv: list[str]) -> int:
             for archived in sorted(workspace_ledger_archive.glob("*.md")):
                 scan_public_text(archived, errors)
 
+    if args.write_baseline:
+        write_baseline_file(args.write_baseline.expanduser().resolve(), errors, args.dry_run)
+        if args.dry_run:
+            return 0 if not errors else 1
+        print(f"=== AIWFA {VERSION} 工作区体检报告 ({ws_root}) ===")
+        print(f"[基线写入] 已记录 {len(set(errors))} 条当前阻断错误。")
+        return 0
+
+    if args.baseline:
+        errors = apply_baseline(
+            errors,
+            warnings,
+            args.baseline.expanduser().resolve(),
+            args.tighten_baseline,
+            args.dry_run,
+        )
+
     print(f"=== AIWFA {VERSION} 工作区体检报告 ({ws_root}) ===")
     if repo_only:
         print("模式: 框架仓库发布校验（同步 / 脱敏 / lite 对齐）")
@@ -325,7 +433,7 @@ def main(argv: list[str]) -> int:
         for w in warnings:
             print(f"  ! {w}")
     if not errors and not warnings:
-        print("\n[通过] 全部 7 项体检无错误、无告警。")
+        print("\n[通过] 全部 8 项体检无错误、无告警。")
     elif not errors:
         print("\n[通过（含告警）] 无阻断错误。使用 --strict 可将告警视为失败。")
 

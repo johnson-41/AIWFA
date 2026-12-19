@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-VERSION = "v2.3"
+VERSION = "v2.4"
 VERSION_DATE = "2026-12-19"
 VERSION_LABEL = f"{VERSION} · {VERSION_DATE}"
 
