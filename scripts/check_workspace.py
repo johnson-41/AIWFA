@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
-"""AIWFA 工作区一键体检硬门禁脚本（v2.2 · 7 大项校验）。
+"""AIWFA 工作区一键体检硬门禁脚本（7 大项校验）。
 
 检查项：
-1. 规则中枢与双账本齐全检查。
+1. 规则中枢、标准目录与双账本齐全检查。
 2. 目录与台账编号对齐检查（防孤儿目录、防重号）。
 3. 项目命名规范校验（纯中文严格 6 字 / 含英数 4–8 字符）。
 4. 活跃项目 `背景情况.md` 存在性与八段结构检查。
-5. 上下文体积门禁（`理解的日志.md` 超 12 KB 或超 15 条、`复利与踩坑.md` 超 5.5 KB 触发瘦身告警）。
+5. 上下文体积门禁（`理解的日志.md` 超 12 KB 或超过保留条数、`复利与踩坑.md` 超 5.5 KB 触发瘦身告警）。
 6. 根目录双账本 L3 高敏明文防泄露扫描（18 位身份证 / 11 位大陆手机号）。
-7. 公开仓库脱敏与同步一致性检查（可选联动 `--repo-root`）。
+7. 公开仓库脱敏、副本一致与 lite 原则编号对齐（`--repo-root`；在框架仓库内默认自动启用）。
+
+默认语义：
+- 第 1–4、6、7 项结构性/安全违规记为错误，退出码 1。
+- 第 5 项体积超限记为告警；仅 `--strict` 时告警也导致退出码 1。
 """
 
 from __future__ import annotations
@@ -19,14 +23,20 @@ import subprocess
 import sys
 from pathlib import Path
 
-CORE_DOCS = [
-    "agent.md",
-    "全局工作台.md",
-    "复利与踩坑.md",
-    "新项目流程.md",
-    "工程的原则.md",
-    "方法论日志.md",
-]
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from aiwfa_config import (  # noqa: E402
+    CORE_DOCS,
+    ENGINEERING_PRINCIPLE_TITLES,
+    LOG_KEEP_ROWS,
+    LOG_SIZE_WARN_BYTES,
+    ON_DEMAND_DOCS,
+    PITFALLS_SIZE_WARN_BYTES,
+    PUBLIC_SCAN_GLOBS,
+    VERSION,
+)
 
 REQUIRED_BG_SECTIONS = [
     "## 一、", "## 二、", "## 三、", "## 四、",
@@ -41,6 +51,9 @@ PERSONAL_TAG_RE = re.compile(r"^\s*<!--\s*personal(?::start)?\s*-->\s*$", re.MUL
 ABS_USER_PATH_RE = re.compile(r"(/Users/[A-Za-z0-9._-]+/|C:\\\\Users\\\\[A-Za-z0-9._-]+\\\\)")
 CN_ID_RE = re.compile(r"(?<!\d)[1-9]\d{5}(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}[\dXx](?!\d)")
 CN_PHONE_RE = re.compile(r"(?<!\d)1[3-9]\d{9}(?!\d)")
+PRINCIPLE_HEADING_RE = re.compile(r"^###\s*原则([一二三四五六七八])：\s*(.+)$")
+LITE_PRINCIPLE_RE = re.compile(r"^(\d+)\.\s*\*\*(.+?)\*\*")
+CN_NUM = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8}
 
 
 def check_short_name(short_name: str) -> str | None:
@@ -55,35 +68,126 @@ def check_short_name(short_name: str) -> str | None:
     return None
 
 
-def main(argv: list[str]) -> int:
-    default_root = Path(__file__).resolve().parent.parent
-    parser = argparse.ArgumentParser(description="AIWFA 工作区一键体检工具（7 大项）。")
-    parser.add_argument("--workspace", type=Path, default=default_root, help="工作区根目录")
-    parser.add_argument("--repo-root", type=Path, default=None, help="可选：联动校验公开仓库同步与脱敏")
-    parser.add_argument("--installed-skill-dir", type=Path, default=None, help="可选：联动校验全局 aiwfa 技能副本")
-    parser.add_argument("--strict", action="store_true", help="将提示告警也视为失败返回码 1")
-    args = parser.parse_args(argv)
+def looks_like_framework_repo(path: Path) -> bool:
+    return (path / "workspace").is_dir() and (path / "AIWFA.md").is_file() and (path / "scripts" / "sync_aiwfa.py").is_file()
 
-    ws_root = args.workspace.expanduser().resolve()
+
+def looks_like_user_workspace(path: Path) -> bool:
+    return (path / "Workspace").is_dir() or (path / "项目的台账.md").is_file()
+
+
+def iter_scan_files(root: Path, patterns: list[str]) -> list[Path]:
+    files: list[Path] = []
+    seen: set[Path] = set()
+    for pattern in patterns:
+        for path in sorted(root.glob(pattern)):
+            if path.is_file() and path not in seen:
+                seen.add(path)
+                files.append(path)
+    return files
+
+
+def scan_public_text(path: Path, errors: list[str]) -> None:
+    txt = path.read_text(encoding="utf-8")
+    if PERSONAL_TAG_RE.search(txt):
+        errors.append(f"公开文件残留独占行 personal 标记: {path}")
+    if ABS_USER_PATH_RE.search(txt):
+        errors.append(f"公开文件疑似泄露本机绝对路径: {path}")
+
+
+def extract_full_principles(text: str) -> list[tuple[int, str]]:
+    found: list[tuple[int, str]] = []
+    for line in text.splitlines():
+        m = PRINCIPLE_HEADING_RE.match(line.strip())
+        if m:
+            found.append((CN_NUM[m.group(1)], m.group(2).split("（")[0].strip()))
+    return found
+
+
+def extract_lite_principles(text: str) -> list[tuple[int, str]]:
+    found: list[tuple[int, str]] = []
+    in_section = False
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("## 二、"):
+            in_section = True
+            continue
+        if in_section and stripped.startswith("## "):
+            break
+        if in_section:
+            m = LITE_PRINCIPLE_RE.match(stripped)
+            if m:
+                found.append((int(m.group(1)), m.group(2).strip()))
+    return found
+
+
+def check_lite_alignment(repo: Path, errors: list[str]) -> None:
+    full_path = repo / "workspace" / "工程的原则.md"
+    lite_path = repo / "lite" / "rules" / "aiwfa-core.md"
+    if not full_path.is_file() or not lite_path.is_file():
+        errors.append("缺少完整版工程原则或 lite 常驻规则，无法做原则编号对齐检查")
+        return
+    full = extract_full_principles(full_path.read_text(encoding="utf-8"))
+    lite = extract_lite_principles(lite_path.read_text(encoding="utf-8"))
+    expected = list(enumerate(ENGINEERING_PRINCIPLE_TITLES, start=1))
+    if full != expected:
+        errors.append(f"完整版工程原则编号/标题与配置源不一致: {full}")
+    if lite != expected:
+        errors.append(f"lite 工程原则编号/标题与完整版不一致: lite={lite} expected={expected}")
+
+
+def check_repo_publication(repo: Path, ws_dir: Path | None, installed_skill_dir: Path | None, errors: list[str]) -> None:
+    sync_script = repo / "scripts" / "sync_aiwfa.py"
+    source_dir = ws_dir if ws_dir and (ws_dir / "agent.md").is_file() else repo / "workspace"
+    if sync_script.is_file():
+        cmd = ["python3", str(sync_script), "--repo-root", str(repo), "--source", str(source_dir), "--check"]
+        if installed_skill_dir:
+            cmd += ["--installed-skill-dir", str(installed_skill_dir)]
+        res = subprocess.run(cmd, capture_output=True, text=True)
+        if res.returncode != 0:
+            errors.append(f"副本同步未一致:\n{res.stdout}{res.stderr}".strip())
+    for pub_file in iter_scan_files(repo, PUBLIC_SCAN_GLOBS):
+        scan_public_text(pub_file, errors)
+    check_lite_alignment(repo, errors)
+
+    for doc in CORE_DOCS:
+        path = repo / "workspace" / doc
+        if not path.is_file():
+            errors.append(f"仓库缺少核心文档: workspace/{doc}")
+            continue
+        text = path.read_text(encoding="utf-8")
+        if VERSION not in text:
+            errors.append(f"仓库核心文档未校准到 {VERSION}: workspace/{doc}")
+
+
+def check_user_workspace(
+    ws_root: Path,
+    errors: list[str],
+    warnings: list[str],
+) -> tuple[int, int]:
     ws_dir = ws_root / "Workspace"
     proj_dir = ws_dir / "Project"
+    archive_dir = proj_dir / "Archive"
+    ledger_archive_dir = ws_dir / "LedgerArchive"
     ledger_path = ws_root / "项目的台账.md"
     log_path = ws_root / "理解的日志.md"
 
-    errors: list[str] = []
-    warnings: list[str] = []
-
-    # 1. 核心文档与账本齐全
     for doc in CORE_DOCS:
         if not (ws_dir / doc).is_file():
             errors.append(f"缺少核心文档: Workspace/{doc}")
+    for doc in ON_DEMAND_DOCS:
+        if not (ws_dir / doc).is_file():
+            warnings.append(f"缺少按需文档: Workspace/{doc}")
     for f in (ledger_path, log_path):
         if not f.is_file():
             errors.append(f"缺少工作区账本: {f.name}")
     if not proj_dir.is_dir():
         errors.append("缺少项目目录: Workspace/Project/")
+    if not archive_dir.is_dir():
+        errors.append("缺少归档目录: Workspace/Project/Archive/")
+    if not ledger_archive_dir.is_dir():
+        errors.append("缺少账本归档目录: Workspace/LedgerArchive/")
 
-    # 2. 解析台账编号与扫描实际项目目录
     ledger_ids: list[str] = []
     if ledger_path.is_file():
         for line in ledger_path.read_text(encoding="utf-8").splitlines():
@@ -103,47 +207,53 @@ def main(argv: list[str]) -> int:
                 continue
             m = PROJECT_DIR_RE.match(entry.name)
             if not m:
-                warnings.append(f"非规范项目目录名: Workspace/Project/{entry.name}")
+                errors.append(f"非规范项目目录名: Workspace/Project/{entry.name}")
                 continue
             pid, short_name = m.group(1), m.group(2)
             if pid in dir_ids:
                 errors.append(f"存在重复编号目录: {pid} ({dir_ids[pid].name} 与 {entry.name})")
             dir_ids[pid] = entry
 
-            # 3. 命名校验
             name_issue = check_short_name(short_name)
             if name_issue:
-                warnings.append(f"命名提示 `{entry.name}`: {name_issue}")
+                errors.append(f"命名不合规 `{entry.name}`: {name_issue}")
 
-            # 4. 活跃项目背景情况八段检查
             bg = entry / "背景情况.md"
             if not bg.is_file():
-                warnings.append(f"缺少背景文件: Workspace/Project/{entry.name}/背景情况.md")
+                errors.append(f"缺少背景文件: Workspace/Project/{entry.name}/背景情况.md")
             else:
                 bg_text = bg.read_text(encoding="utf-8")
                 missing_sec = [s for s in REQUIRED_BG_SECTIONS if s not in bg_text]
                 if missing_sec:
-                    warnings.append(f"`{entry.name}/背景情况.md` 缺少章节: {', '.join(missing_sec)}")
+                    errors.append(f"`{entry.name}/背景情况.md` 缺少章节: {', '.join(missing_sec)}")
 
     ledger_set = set(ledger_ids)
     for pid, path in dir_ids.items():
         if pid not in ledger_set:
-            warnings.append(f"孤儿项目目录（未登记在项目的台账）: {path.name}")
+            errors.append(f"孤儿项目目录（未登记在项目的台账）: {path.name}")
+    for pid in ledger_ids:
+        if pid not in dir_ids and archive_dir.is_dir():
+            archived = any(p.is_dir() and p.name.startswith(pid + "-") for p in archive_dir.iterdir())
+            if not archived:
+                errors.append(f"台账登记但未见项目目录: {pid}")
 
-    # 5. 上下文体积门禁（防止冷启动膨胀）
     if log_path.is_file():
         log_size = log_path.stat().st_size
         log_rows = sum(
             1 for ln in log_path.read_text(encoding="utf-8").splitlines()
             if ln.strip().startswith("|") and not ln.strip().startswith("| 日期") and not ln.strip().startswith("|---")
         )
-        if log_size > 12288 or log_rows > 15:
-            warnings.append(f"理解的日志体积偏大（{log_size:,} B / {log_rows} 条），建议运行 scripts/archive_ledgers.py 瘦身")
+        if log_size > LOG_SIZE_WARN_BYTES or log_rows > LOG_KEEP_ROWS:
+            warnings.append(
+                f"理解的日志体积偏大（{log_size:,} B / {log_rows} 条，保留门槛 {LOG_KEEP_ROWS} 条），"
+                "建议运行 scripts/archive_ledgers.py 瘦身"
+            )
     pitfalls_path = ws_dir / "复利与踩坑.md"
-    if pitfalls_path.is_file() and pitfalls_path.stat().st_size > 5632:
-        warnings.append(f"复利与踩坑.md 体积偏大（{pitfalls_path.stat().st_size:,} B），建议将长案例迁入 LedgerArchive/踩坑案例库.md")
+    if pitfalls_path.is_file() and pitfalls_path.stat().st_size > PITFALLS_SIZE_WARN_BYTES:
+        warnings.append(
+            f"复利与踩坑.md 体积偏大（{pitfalls_path.stat().st_size:,} B），建议将长案例迁入 LedgerArchive/踩坑案例库.md"
+        )
 
-    # 6. 根目录双账本高敏明文扫描
     for f in (ledger_path, log_path):
         if not f.is_file():
             continue
@@ -153,28 +263,59 @@ def main(argv: list[str]) -> int:
         if CN_PHONE_RE.search(txt):
             errors.append(f"高敏防泄露阻断：{f.name} 疑似含 11 位手机号明文")
 
-    # 7. 公开仓库脱敏与同步校验（可选）
-    if args.repo_root:
-        repo = args.repo_root.expanduser().resolve()
-        sync_script = repo / "scripts" / "sync_aiwfa.py"
-        if sync_script.is_file():
-            cmd = ["python3", str(sync_script), "--repo-root", str(repo), "--source", str(ws_dir), "--check"]
-            if args.installed_skill_dir:
-                cmd += ["--installed-skill-dir", str(args.installed_skill_dir)]
-            res = subprocess.run(cmd, capture_output=True, text=True)
-            if res.returncode != 0:
-                errors.append(f"副本同步未一致:\n{res.stdout}{res.stderr}".strip())
-        for pub_file in list((repo / "workspace").glob("*.md")) + [repo / "AIWFA.md"]:
-            if not pub_file.is_file():
-                continue
-            txt = pub_file.read_text(encoding="utf-8")
-            if PERSONAL_TAG_RE.search(txt):
-                errors.append(f"公开文件残留独占行 personal 标记: {pub_file}")
-            if ABS_USER_PATH_RE.search(txt):
-                errors.append(f"公开文件疑似泄露本机绝对路径: {pub_file}")
+    if ledger_archive_dir.is_dir():
+        for archived in sorted(ledger_archive_dir.glob("*.md")):
+            scan_public_text(archived, errors)
+            txt = archived.read_text(encoding="utf-8")
+            if CN_ID_RE.search(txt):
+                errors.append(f"高敏防泄露阻断：LedgerArchive/{archived.name} 疑似含 18 位身份证号明文")
+            if CN_PHONE_RE.search(txt):
+                errors.append(f"高敏防泄露阻断：LedgerArchive/{archived.name} 疑似含 11 位手机号明文")
 
-    print(f"=== AIWFA 工作区体检报告 ({ws_root}) ===")
-    print(f"已检查核心文档: {len(CORE_DOCS)} | 活跃项目目录: {len(dir_ids)} | 台账登记: {len(ledger_ids)}")
+    return len(dir_ids), len(ledger_ids)
+
+
+def main(argv: list[str]) -> int:
+    default_root = Path(__file__).resolve().parent.parent
+    parser = argparse.ArgumentParser(description=f"AIWFA {VERSION} 工作区一键体检工具（7 大项）。")
+    parser.add_argument("--workspace", type=Path, default=default_root, help="工作区根目录")
+    parser.add_argument("--repo-root", type=Path, default=None, help="联动校验公开仓库同步与脱敏；框架仓库内默认可自动识别")
+    parser.add_argument("--installed-skill-dir", type=Path, default=None, help="可选：联动校验全局 aiwfa 技能副本")
+    parser.add_argument("--strict", action="store_true", help="将提示告警也视为失败返回码 1")
+    parser.add_argument("--skip-repo", action="store_true", help="跳过第 7 项公开仓库脱敏与副本一致检查")
+    args = parser.parse_args(argv)
+
+    ws_root = args.workspace.expanduser().resolve()
+    repo_root = args.repo_root.expanduser().resolve() if args.repo_root else None
+    if repo_root is None and not args.skip_repo and looks_like_framework_repo(default_root):
+        repo_root = default_root
+
+    errors: list[str] = []
+    warnings: list[str] = []
+    dir_count = 0
+    ledger_count = 0
+
+    user_workspace = looks_like_user_workspace(ws_root)
+    repo_only = (not user_workspace) and repo_root is not None and ws_root == repo_root
+
+    if user_workspace:
+        dir_count, ledger_count = check_user_workspace(ws_root, errors, warnings)
+    elif not repo_only:
+        errors.append(f"未识别为已初始化工作区: {ws_root}")
+
+    if repo_root is not None and not args.skip_repo:
+        ws_dir = ws_root / "Workspace" if user_workspace else None
+        check_repo_publication(repo_root, ws_dir, args.installed_skill_dir, errors)
+        workspace_ledger_archive = (repo_root / "Workspace" / "LedgerArchive")
+        if workspace_ledger_archive.is_dir():
+            for archived in sorted(workspace_ledger_archive.glob("*.md")):
+                scan_public_text(archived, errors)
+
+    print(f"=== AIWFA {VERSION} 工作区体检报告 ({ws_root}) ===")
+    if repo_only:
+        print("模式: 框架仓库发布校验（同步 / 脱敏 / lite 对齐）")
+    else:
+        print(f"已检查核心文档: {len(CORE_DOCS)} | 活跃项目目录: {dir_count} | 台账登记: {ledger_count}")
     if errors:
         print(f"\n[阻断错误 {len(errors)} 条]")
         for e in errors:
@@ -186,7 +327,7 @@ def main(argv: list[str]) -> int:
     if not errors and not warnings:
         print("\n[通过] 全部 7 项体检无错误、无告警。")
     elif not errors:
-        print("\n[通过（含告警）] 无阻断错误。")
+        print("\n[通过（含告警）] 无阻断错误。使用 --strict 可将告警视为失败。")
 
     if errors or (args.strict and warnings):
         return 1

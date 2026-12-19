@@ -2,7 +2,8 @@
 """AIWFA 原子取号与建档脚本（防多会话撞号与写覆盖）。
 
 功能：
-1. 使用文件锁（macOS/Linux fcntl.flock；Windows 降级锁文件）保护取号与台账写入。
+1. 使用跨平台文件锁（macOS/Linux `fcntl.flock`；Windows `msvcrt.locking`；
+   其余环境回退独占锁文件）保护取号与台账写入。`--dry-run` 不加锁、不落盘。
 2. 同时扫描 `项目的台账.md`、`Workspace/Project/` 与 `Workspace/Project/Archive/`，
    取最大 Project-NNN + 1，绝不复用或撞号。
 3. 校验核心短名合规性：
@@ -21,12 +22,24 @@ import datetime as dt
 import os
 import re
 import sys
+import time
 from pathlib import Path
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from aiwfa_config import VERSION  # noqa: E402
 
 try:
     import fcntl
 except ImportError:  # Windows
     fcntl = None  # type: ignore[assignment]
+
+try:
+    import msvcrt
+except ImportError:
+    msvcrt = None  # type: ignore[assignment]
 
 ILLEGAL_CHARS_RE = re.compile(r'[/\\:*?"<>|\s]')
 PURE_CJK_RE = re.compile(r"^[\u4e00-\u9fff]+$")
@@ -50,17 +63,55 @@ def validate_short_name(name: str) -> tuple[bool, str]:
     return True, f"校验通过（含英数专有名词，{len(name)} 字符）"
 
 
+def _lock_exclusive_file(lock_path: Path, timeout_s: float = 30.0) -> int:
+    """无 fcntl/msvcrt 时，用 O_EXCL 独占锁文件实现互斥。"""
+    deadline = time.time() + timeout_s
+    flags = os.O_CREAT | os.O_EXCL | os.O_RDWR
+    while True:
+        try:
+            return os.open(str(lock_path), flags, 0o644)
+        except FileExistsError:
+            if time.time() >= deadline:
+                raise TimeoutError(f"等待工作区锁超时: {lock_path}")
+            time.sleep(0.05)
+
+
 @contextlib.contextmanager
 def workspace_lock(lock_path: Path):
     lock_path.parent.mkdir(parents=True, exist_ok=True)
+    if fcntl is None and msvcrt is None:
+        fd = _lock_exclusive_file(lock_path)
+        try:
+            yield
+        finally:
+            os.close(fd)
+            with contextlib.suppress(FileNotFoundError):
+                lock_path.unlink()
+        return
+
     with lock_path.open("a+", encoding="utf-8") as fh:
         if fcntl is not None:
             fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+        else:
+            fh.seek(0)
+            if fh.read(1) == "":
+                fh.write("0")
+                fh.flush()
+            fh.seek(0)
+            while True:
+                try:
+                    msvcrt.locking(fh.fileno(), msvcrt.LK_LOCK, 1)
+                    break
+                except OSError:
+                    time.sleep(0.05)
         try:
             yield
         finally:
             if fcntl is not None:
                 fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+            else:
+                fh.seek(0)
+                msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
 
 
 def scan_max_project_num(workspace_root: Path) -> int:
@@ -165,7 +216,7 @@ def append_to_ledger(
         ledger_path.write_text(
             f"""# 项目的台账
 
-> 工作区根目录：`{ledger_path.parent}` ｜ 框架版本：AIWFA v2.0
+> 工作区根目录：`{ledger_path.parent}` ｜ 框架版本：AIWFA {VERSION}
 >
 > 规则：交付型与长期运营型项目统一建在 `Workspace/Project/Project-NNN-六字短名/`；编号连续自增不复用。L3 高敏项目在本文档仅写脱敏摘要。
 
@@ -258,7 +309,7 @@ def main(argv: list[str]) -> int:
     lock_file = ws_root / "Workspace" / ".aiwfa.lock"
     today = dt.date.today().isoformat()
 
-    with workspace_lock(lock_file):
+    def allocate_and_maybe_create() -> int:
         max_num = scan_max_project_num(ws_root)
         new_num = max_num + 1
         project_id = f"Project-{new_num:03d}"
@@ -279,31 +330,56 @@ def main(argv: list[str]) -> int:
             return 0
 
         project_dir.mkdir(parents=True, exist_ok=False)
-        bg_path = project_dir / "背景情况.md"
-        bg_path.write_text(
-            build_background_template(
-                project_id=project_id,
-                short_name=args.short_name,
-                project_type=args.project_type,
-                mode=args.mode,
-                privacy=args.privacy,
-                raw_desc=args.desc,
-                today=today,
-            ),
-            encoding="utf-8",
+        return _finish_create(
+            project_dir=project_dir,
+            project_id=project_id,
+            next_id=next_id,
+            folder_name=folder_name,
+            args=args,
+            today=today,
+            ws_root=ws_root,
         )
-        append_to_ledger(
-            ledger_path=ws_root / "项目的台账.md",
+
+    if args.dry_run:
+        return allocate_and_maybe_create()
+
+    with workspace_lock(lock_file):
+        return allocate_and_maybe_create()
+
+
+def _finish_create(
+    project_dir: Path,
+    project_id: str,
+    next_id: str,
+    folder_name: str,
+    args: argparse.Namespace,
+    today: str,
+    ws_root: Path,
+) -> int:
+    bg_path = project_dir / "背景情况.md"
+    bg_path.write_text(
+        build_background_template(
             project_id=project_id,
             short_name=args.short_name,
             project_type=args.project_type,
             mode=args.mode,
             privacy=args.privacy,
-            note=args.note,
+            raw_desc=args.desc,
             today=today,
-            next_id=next_id,
-        )
-
+        ),
+        encoding="utf-8",
+    )
+    append_to_ledger(
+        ledger_path=ws_root / "项目的台账.md",
+        project_id=project_id,
+        short_name=args.short_name,
+        project_type=args.project_type,
+        mode=args.mode,
+        privacy=args.privacy,
+        note=args.note,
+        today=today,
+        next_id=next_id,
+    )
     print(f"[已完成] 已建档 {folder_name}")
     print(f"项目目录: {project_dir}")
     print(f"背景文件: {bg_path}")
