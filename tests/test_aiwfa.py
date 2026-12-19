@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AIWFA v2.3 单元测试与冒烟测试（标准库 unittest）。"""
+"""AIWFA v2.4 单元测试与冒烟测试（标准库 unittest）。"""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ def run_py(script: str, args: list[str], cwd: Path | None = None) -> subprocess.
 class ConfigTests(unittest.TestCase):
     def test_shared_keep_threshold(self) -> None:
         self.assertEqual(cfg.LOG_KEEP_ROWS, 10)
-        self.assertEqual(cfg.VERSION, "v2.3")
+        self.assertEqual(cfg.VERSION, "v2.4")
 
     def test_startup_prompt_is_shared(self) -> None:
         readme = (REPO / "README.md").read_text(encoding="utf-8")
@@ -155,6 +155,104 @@ class InitAndSmokeTests(unittest.TestCase):
         failed = run_py("check_workspace.py", ["--workspace", str(self.ws), "--skip-repo"])
         self.assertEqual(failed.returncode, 1, failed.stdout + failed.stderr)
         self.assertIn("非规范项目目录名", failed.stdout)
+
+
+class BaselineAndContractTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory(prefix="aiwfa-base-")
+        self.ws = Path(self.tmp.name)
+        init = run_py("init_workspace.py", ["--target", str(self.ws), "--skip-check"])
+        self.assertEqual(init.returncode, 0, init.stdout + init.stderr)
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def test_v24_contracts_present_after_init(self) -> None:
+        res = run_py("check_workspace.py", ["--workspace", str(self.ws), "--skip-repo"])
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+        self.assertIn("全部 8 项体检", res.stdout)
+
+    def test_missing_contract_fails(self) -> None:
+        agent = self.ws / "Workspace" / "agent.md"
+        agent.write_text(agent.read_text(encoding="utf-8").replace("负面清单优先", "优先"), encoding="utf-8")
+        res = run_py("check_workspace.py", ["--workspace", str(self.ws), "--skip-repo"])
+        self.assertEqual(res.returncode, 1, res.stdout + res.stderr)
+        self.assertIn("v2.4 契约缺失", res.stdout)
+
+    def test_baseline_allows_old_debt_and_blocks_new(self) -> None:
+        bad = self.ws / "Workspace" / "Project" / "坏名字"
+        bad.mkdir()
+        baseline = self.ws / "check_baseline.json"
+        written = run_py(
+            "check_workspace.py",
+            ["--workspace", str(self.ws), "--skip-repo", "--write-baseline", str(baseline)],
+        )
+        self.assertEqual(written.returncode, 0, written.stdout + written.stderr)
+        self.assertTrue(baseline.is_file())
+
+        allowed = run_py(
+            "check_workspace.py",
+            ["--workspace", str(self.ws), "--skip-repo", "--baseline", str(baseline)],
+        )
+        self.assertEqual(allowed.returncode, 0, allowed.stdout + allowed.stderr)
+        self.assertIn("历史欠账仍在基线内", allowed.stdout)
+
+        worse = self.ws / "Workspace" / "Project" / "另一个坏名"
+        worse.mkdir()
+        blocked = run_py(
+            "check_workspace.py",
+            ["--workspace", str(self.ws), "--skip-repo", "--baseline", str(baseline)],
+        )
+        self.assertEqual(blocked.returncode, 1, blocked.stdout + blocked.stderr)
+        self.assertIn("非规范项目目录名", blocked.stdout)
+
+    def test_baseline_ratchet_warns_and_tightens(self) -> None:
+        bad = self.ws / "Workspace" / "Project" / "坏名字"
+        bad.mkdir()
+        baseline = self.ws / "check_baseline.json"
+        run_py(
+            "check_workspace.py",
+            ["--workspace", str(self.ws), "--skip-repo", "--write-baseline", str(baseline)],
+        )
+        bad.rmdir()
+        warned = run_py(
+            "check_workspace.py",
+            ["--workspace", str(self.ws), "--skip-repo", "--baseline", str(baseline)],
+        )
+        self.assertEqual(warned.returncode, 0, warned.stdout + warned.stderr)
+        self.assertIn("历史欠账已减少", warned.stdout)
+        tightened = run_py(
+            "check_workspace.py",
+            [
+                "--workspace",
+                str(self.ws),
+                "--skip-repo",
+                "--baseline",
+                str(baseline),
+                "--tighten-baseline",
+            ],
+        )
+        self.assertEqual(tightened.returncode, 0, tightened.stdout + tightened.stderr)
+        payload = baseline.read_text(encoding="utf-8")
+        self.assertNotIn("坏名字", payload)
+
+    def test_write_baseline_dry_run_writes_nothing(self) -> None:
+        bad = self.ws / "Workspace" / "Project" / "坏名字"
+        bad.mkdir()
+        baseline = self.ws / "check_baseline.json"
+        res = run_py(
+            "check_workspace.py",
+            [
+                "--workspace",
+                str(self.ws),
+                "--skip-repo",
+                "--write-baseline",
+                str(baseline),
+                "--dry-run",
+            ],
+        )
+        self.assertFalse(baseline.exists())
+        self.assertIn("未落盘", res.stdout)
 
 
 class MeasureTests(unittest.TestCase):

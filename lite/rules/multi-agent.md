@@ -10,5 +10,7 @@
 2. 独立验证者复核证据并重跑验收命令。
 3. 同一分工连续两轮驳回后暂停，升级用户裁决。
 4. 协调者不直接改产物；交接写清范围、证据与下一步。
+5. 重大方案独立盲审：只给用户原话与必要背景，不喂主控草稿。
+6. 接口已定死且与界面无关的独立模块才交后台 Worker。
 
 Antigravity 专属调度见 [`lite/skills/agy-multi-agent/SKILL.md`](../skills/agy-multi-agent/SKILL.md)。
