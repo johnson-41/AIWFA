@@ -58,15 +58,15 @@
   <!-- 项目工作区 -->
   <rect x="1036" y="168" width="304" height="148" rx="14" fill="#F4EEFB" stroke="#B79BDE" stroke-width="1.6"/>
   <text x="1062" y="206" class="t-node">项目工作区</text>
-  <text x="1062" y="232" class="t-doc">Workspace/Project/Project-NNN</text>
+  <text x="1062" y="232" class="t-doc" font-size="14.5">Workspace/Project/Project-NNN</text>
   <text x="1062" y="258" class="t-nodesub">背景+状态锚点 · L1/L2/L3 隐私</text>
   <text x="1062" y="282" class="t-nodesub">交付型归档只读 · 长期运营型滚动</text>
 
   <!-- 技能库 -->
-  <rect x="516" y="84" width="300" height="64" rx="12" fill="#F1F4F6" stroke="#C9D4DA"/>
-  <text x="546" y="112" class="t-node" font-size="16">技能库</text>
-  <text x="610" y="112" class="t-nodesub">aiwfa · ste · blindspot-audit</text>
-  <text x="546" y="133" class="t-nodesub">本地技能库 + 外部择优汰旧</text>
+  <rect x="496" y="84" width="340" height="64" rx="12" fill="#F1F4F6" stroke="#C9D4DA"/>
+  <text x="520" y="112" class="t-node" font-size="16">技能库</text>
+  <text x="582" y="112" class="t-nodesub">aiwfa · blindspot-audit · 设计/深研</text>
+  <text x="520" y="133" class="t-nodesub">STE 已内置 · 本地按需 + 外部择优汰旧</text>
   <path d="M 666 148 V 176" stroke="#7A8B95" stroke-width="1.6" marker-end="url(#arrow)"/>
   <text x="676" y="168" class="t-edge">技能策展</text>
 
@@ -96,13 +96,13 @@
 
   <rect x="516" y="494" width="390" height="84" rx="12" fill="#F4EEFB" stroke="#B79BDE"/>
   <text x="540" y="530" class="t-doc">工程的原则.md</text>
-  <text x="540" y="556" class="t-docsub">代码与高风险基线 · 8 条原则</text>
+  <text x="540" y="556" class="t-docsub">代码与高风险基线 · 8 条原则（按需读）</text>
 
   <rect x="928" y="494" width="388" height="84" rx="12" fill="#F4EEFB" stroke="#B79BDE"/>
   <text x="952" y="530" class="t-doc">方法论日志.md</text>
-  <text x="952" y="556" class="t-docsub">规则版本演变 · 可回退</text>
+  <text x="952" y="556" class="t-docsub">规则版本演变 · 可回退（冷启动免读）</text>
 
-  <text x="124" y="620" class="t-docsub">新建工作区时，同时创建 Workspace/ 与 Workspace/Project/；此后项目一律放 Project/ 内，Workspace/ 只留规则与备份。</text>
+  <text x="124" y="616" class="t-docsub">按需文档：多Agent协作.md（路径隔离 · 独立验证 · 盲审 · 两轮熔断）｜ 项目一律存 Project/，Workspace/ 只留规则、备份与 LedgerArchive/。</text>
 
   <!-- 从 AI 助手指向规则中枢 -->
   <path d="M 500 304 V 348" stroke="#7A8B95" stroke-width="1.6" fill="none" marker-end="url(#arrow)"/>
@@ -123,13 +123,13 @@
   <text x="144" y="778" class="t-docsub">编号登记 · 状态 · 交付与修订截止</text>
   <rect x="400" y="724" width="260" height="76" rx="10" fill="#EDF3F7" stroke="#C3D5E1"/>
   <text x="420" y="754" class="t-doc">理解的日志.md</text>
-  <text x="420" y="778" class="t-docsub">理解复核 · 1–4 数字确认</text>
+  <text x="420" y="778" class="t-docsub">1–4 确认 · 保留最近 10 条</text>
   <rect x="124" y="816" width="260" height="76" rx="10" fill="#EAF3EE" stroke="#7FC6A2"/>
   <text x="144" y="846" class="t-doc">scripts/ (运维脚本)</text>
-  <text x="144" y="870" class="t-docsub">初始化 · 建档 · 归档 · 体检 · 同步</text>
+  <text x="144" y="870" class="t-docsub">初始化 · 建档 · 归档 · 八项体检</text>
   <rect x="400" y="816" width="260" height="76" rx="10" fill="#FDF1F0" stroke="#E7B4B1"/>
-  <text x="420" y="846" class="t-doc">Workspace/Project/Archive/</text>
-  <text x="420" y="870" class="t-docsub">已归档项目 · 只读</text>
+  <text x="416" y="846" class="t-doc" font-size="14">Archive/ · LedgerArchive/</text>
+  <text x="420" y="870" class="t-docsub">项目与账本季度归档 · 只读</text>
 
   <rect x="728" y="700" width="612" height="228" rx="16" fill="#FFFFFF" stroke="#D9E1E6"/>
   <rect x="752" y="688" width="112" height="26" rx="8" fill="#DCE7EE"/>
